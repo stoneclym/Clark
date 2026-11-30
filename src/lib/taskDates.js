@@ -195,3 +195,27 @@ export function compareTaskDates(a, b) {
   if (aInfo.hasRealDate !== bInfo.hasRealDate) return aInfo.hasRealDate ? -1 : 1
   return 0
 }
+
+/**
+ * Compact label for the refreshed UI: "Today", "Tomorrow", a weekday
+ * ("Thu") within the next week, otherwise "Dec 12" — with " · 8:05 AM"
+ * appended when the item has an explicit time.
+ */
+export function shortDateLabel(task, { withTime = true } = {}) {
+  const info = getTaskDateInfo(task)
+  if (!info.hasRealDate || !info.date) return { ...info, short: info.label || '' }
+  const stored = parseTaskDateValue(task?.due_at) || parseTaskDateValue(task?.due_date_calc) || parseTaskDateValue(task?.due_date)
+  let hasTime = !!stored?.hasTime
+  if (task?.due_at && !hasExplicitTime(task.original_due_text || task.due_date)) hasTime = false
+
+  const dayDiff = clarkDayNumber(info.date) - clarkDayNumber(new Date())
+  let day
+  if (dayDiff === 0) day = 'Today'
+  else if (dayDiff === 1) day = 'Tomorrow'
+  else if (dayDiff === -1) day = 'Yesterday'
+  else if (dayDiff > 1 && dayDiff < 7) day = info.date.toLocaleDateString('en-US', { timeZone: CLARK_TIME_ZONE, weekday: 'short' })
+  else day = info.date.toLocaleDateString('en-US', { timeZone: CLARK_TIME_ZONE, month: 'short', day: 'numeric' })
+
+  const short = withTime && hasTime ? `${day} · ${formatTime(info.date)}` : day
+  return { ...info, short, dayDiff }
+}

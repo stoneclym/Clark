@@ -43,9 +43,9 @@ export default function DesktopColumn1({ onOpenSettings, onLock, columnHeight })
       </div>
 
       {askExpanded && (
-        <div style={{
+        <div className="g" style={{
           flex: 1, minHeight: 0,
-          background: 'var(--card)', borderRadius: 22, boxShadow: 'var(--card-shadow)',
+          borderRadius: 28,
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
         }}>
           <AskScreen onBack={() => setAskExpanded(false)} />

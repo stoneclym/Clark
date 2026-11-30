@@ -43,7 +43,7 @@ function PasscodeInput({ value, onChange, placeholder, autoFocus }) {
         onClick={() => inputRef.current?.focus()}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-          minHeight: 26, padding: '12px 10px', borderRadius: 12,
+          minHeight: 26, padding: '12px 10px', borderRadius: 26,
           border: '1px solid var(--borderStrong)', background: 'var(--card)', cursor: 'text',
         }}
       >
@@ -167,7 +167,7 @@ export default function LockScreen({ onUnlock }) {
 
   const wrap = (children) => (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
-      <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 32, fontWeight: 600, color: 'var(--text)' }}>
+      <div style={{ fontFamily: 'var(--font-head)', fontSize: 32, fontWeight: 600, color: 'var(--text)' }}>
         Clark
       </div>
       {children}
@@ -187,7 +187,7 @@ export default function LockScreen({ onUnlock }) {
             width: 72, height: 72, borderRadius: '50%',
             background: 'var(--accent)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', boxShadow: '0 6px 20px rgba(86,141,179,0.4)',
+            cursor: 'pointer', boxShadow: '0 6px 20px var(--accentShadow)',
           }}
         >
           <svg width="32" height="32" viewBox="0 0 48 48" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -202,7 +202,7 @@ export default function LockScreen({ onUnlock }) {
         <button
           onClick={showPasscode}
           style={{
-            marginTop: 4, padding: '9px 18px', borderRadius: 10,
+            marginTop: 4, padding: '9px 18px', borderRadius: 999,
             background: 'var(--cardAlt)', border: '1px solid var(--border)',
             fontSize: 13.5, fontWeight: 600, color: 'var(--text)',
             cursor: 'pointer', fontFamily: 'inherit',
@@ -234,12 +234,12 @@ export default function LockScreen({ onUnlock }) {
           {resetMode ? 'Enter your passcode to reset Face ID' : 'Enter your passcode'}
         </div>
         <PasscodeInput value={pin} onChange={setPin} autoFocus />
-        {error && <div style={{ fontSize: 12.5, color: '#C0392B' }}>{error}</div>}
+        {error && <div style={{ fontSize: 12.5, color: 'var(--danger)' }}>{error}</div>}
         <button
           type="submit"
           disabled={!PIN_PATTERN.test(pin)}
           style={{
-            width: '100%', padding: '11px 0', borderRadius: 10,
+            width: '100%', padding: '13px 0', borderRadius: 999,
             background: 'var(--accent)', color: '#fff', border: 'none',
             fontSize: 14, fontWeight: 600, cursor: PIN_PATTERN.test(pin) ? 'pointer' : 'default',
             opacity: PIN_PATTERN.test(pin) ? 1 : 0.5, fontFamily: 'inherit',
@@ -268,11 +268,11 @@ export default function LockScreen({ onUnlock }) {
       </div>
       <PasscodeInput value={pin} onChange={setPin} placeholder="New passcode" autoFocus />
       <PasscodeInput value={confirmPin} onChange={setConfirmPin} placeholder="Confirm passcode" />
-      {error && <div style={{ fontSize: 12.5, color: '#C0392B' }}>{error}</div>}
+      {error && <div style={{ fontSize: 12.5, color: 'var(--danger)' }}>{error}</div>}
       <button
         type="submit"
         style={{
-          width: '100%', padding: '11px 0', borderRadius: 10,
+          width: '100%', padding: '13px 0', borderRadius: 999,
           background: 'var(--accent)', color: '#fff', border: 'none',
           fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
         }}

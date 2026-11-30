@@ -3,6 +3,7 @@ import { useEmails } from './hooks/useEmails.js'
 import { supabase, invokeErrorMessage } from './lib/supabase.js'
 import { openApp } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
+import { Avatar, AccentButton, ChipButton, Icon, Note, PageHeader } from './ui.jsx'
 
 export function stripHtml(html) {
   if (!html) return ''
@@ -17,52 +18,95 @@ export function stripHtml(html) {
     .trim()
 }
 
-export function EmailRow({ m, expanded, unread, draft, drafting, copied, onToggleExpand, onDraftReply, onCopyAndOpenOutlook, innerRef }) {
+/** "4:17 PM" today, "Yesterday", otherwise "Nov 28". */
+export function emailTime(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  const now = new Date()
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const days = Math.round((startOf(now) - startOf(d)) / 86400000)
+  if (days <= 0) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  if (days === 1) return 'Yesterday'
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+function initialsFor(m) {
+  if (m.initials) return m.initials
+  return String(m.from_name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+}
+
+export function EmailRow({ m, expanded, unread, draft, drafting, copied, onToggleExpand, onDraftReply, onCopyAndOpenOutlook, innerRef, divider }) {
   return (
-    <div ref={innerRef} onClick={() => onToggleExpand(m)} style={{ padding: '14px 0', borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--accentSoft)', color: 'var(--accentText)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{m.initials}</div>
-        {unread && <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />}
-        <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text)' }}>{m.from_name}</div>
-        <span style={{ fontSize: 11, color: 'var(--faint)', flexShrink: 0 }}>{new Date(m.received_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
-      </div>
-      <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 9, color: 'var(--text)' }}>{m.subject}</div>
-      <div style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.5, marginTop: 3 }}>{m.snippet}</div>
-      {expanded && (
-        <div style={{ marginTop: 11, background: 'var(--cardAlt)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', fontSize: 13, color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-          {stripHtml(m.full_content) || m.snippet}
+    <div ref={innerRef} style={{ position: 'relative', scrollMarginTop: 16 }}>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onClick={() => onToggleExpand(m)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleExpand(m) } }}
+        style={{ display: 'flex', gap: 12, padding: '14px 16px', cursor: 'pointer' }}
+      >
+        <div style={{ position: 'relative', flex: 'none' }}>
+          <Avatar text={initialsFor(m)} />
+          {unread && <span aria-label="Unread" style={{ position: 'absolute', top: -1, right: -1, width: 11, height: 11, borderRadius: 6, background: 'var(--accent)', boxShadow: '0 0 0 2px var(--bg)' }} />}
         </div>
-      )}
-      {draft && (
-        <div style={{ marginTop: 11, background: 'var(--cardAlt)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>
-          {draft}
-        </div>
-      )}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginTop: 11 }}>
-        <div onClick={(e) => { e.stopPropagation(); onDraftReply(m.id) }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: '#fff', background: 'var(--accent)', padding: '7px 12px', borderRadius: 9, cursor: 'pointer', opacity: drafting ? 0.6 : 1 }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
-          {drafting ? 'Drafting…' : draft ? 'Hide draft' : 'Draft reply'}
-        </div>
-        {draft && (
-          <div
-            onClick={(e) => onCopyAndOpenOutlook(e, m)}
-            title={copied ? 'Copied!' : 'Copy & open in Outlook'}
-            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: copied ? '#fff' : 'var(--accentText)', background: copied ? 'var(--accent)' : 'var(--accentSoft)', borderRadius: 9, cursor: 'pointer' }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.from_name}</span>
+            <span style={{ fontSize: 13, color: 'var(--muted)', flexShrink: 0 }}>{emailTime(m.received_at)}</span>
           </div>
-        )}
+          <span style={{ fontSize: 15, fontWeight: unread ? 600 : 500, color: 'var(--text)', whiteSpace: expanded ? 'normal' : 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.subject || '(no subject)'}</span>
+          {!expanded && (
+            <span style={{ fontSize: 14, lineHeight: '19px', color: 'var(--muted)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{m.snippet}</span>
+          )}
+        </div>
       </div>
+
+      {(expanded || draft) && (
+        <div style={{ padding: '0 16px 4px 68px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {expanded && (
+            <div className="c" style={{ borderRadius: 12, padding: '12px 14px', fontSize: 15, color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {stripHtml(m.full_content) || m.snippet}
+            </div>
+          )}
+          {draft && (
+            <div style={{ borderRadius: 12, padding: '12px 14px', fontSize: 15, color: 'var(--text)', lineHeight: 1.5, background: 'var(--accentSoft)', whiteSpace: 'pre-wrap' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--accentText)', marginBottom: 4 }}>Draft reply</div>
+              {draft}
+            </div>
+          )}
+        </div>
+      )}
+
+      {(expanded || draft || drafting) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 16px 14px 68px' }}>
+        <AccentButton small onClick={(e) => { e.stopPropagation(); onDraftReply(m.id) }} disabled={drafting}>
+          <Icon name="pencil" size={14} stroke={2} />
+          {drafting ? 'Drafting…' : draft ? 'Hide draft' : 'Draft reply'}
+        </AccentButton>
+        {draft && (
+          <button
+            className="c press"
+            onClick={(e) => onCopyAndOpenOutlook(e, m)}
+            aria-label={copied ? 'Copied' : 'Copy draft and open Outlook'}
+            title={copied ? 'Copied!' : 'Copy & open in Outlook'}
+            style={{ height: 34, padding: '0 14px', border: 0, borderRadius: 17, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: copied ? 'var(--accentText)' : 'var(--text)' }}
+          >
+            <Icon name={copied ? 'check' : 'copy'} size={14} stroke={2} />
+            {copied ? 'Copied' : 'Copy & open Outlook'}
+          </button>
+        )}
+      </div>}
+
+      {divider && <span style={{ position: 'absolute', left: 16, right: 0, bottom: 0, height: 0.5, background: 'var(--hair)' }} />}
     </div>
   )
 }
 
-/** Full inbox view — used as the Inbox tab's page content. `focusEmail`
-    (an { id, token } object, token so re-tapping the same email still
-    triggers a fresh scroll) comes from Today's preview card tapping a
-    specific email; passing a fresh token each time avoids React bailing
-    out of the effect when the same id is focused twice in a row. */
-export default function InboxSheetContent({ focusEmail }) {
+/** Full inbox — the Inbox tab's page, and desktop column 3. `focusEmail`
+    ({ id, token }) scrolls to and expands one email; the token makes a
+    repeat tap on the same email still trigger the effect. `embedded`
+    drops the large page header (desktop renders its own chrome). */
+export default function InboxSheetContent({ focusEmail, embedded = false }) {
   const { emails, loading: emailsLoading, draftReply } = useEmails()
   const [drafts, setDrafts] = useState({})
   const [loading, setLoading] = useState({})
@@ -74,18 +118,25 @@ export default function InboxSheetContent({ focusEmail }) {
   const focusRef = useRef(null)
 
   useEffect(() => {
-    if (focusEmail?.id) {
-      setExpanded(e => ({ ...e, [focusEmail.id]: true }))
-    }
+    if (focusEmail?.id) setExpanded(e => ({ ...e, [focusEmail.id]: true }))
   }, [focusEmail])
 
   useEffect(() => {
-    if (focusEmail?.id && focusRef.current) {
-      focusRef.current.scrollIntoView({ block: 'start' })
-    }
+    if (focusEmail?.id && focusRef.current) focusRef.current.scrollIntoView({ block: 'start' })
   }, [focusEmail, emails.length])
 
+  // Opening an email from elsewhere also marks it read.
+  useEffect(() => {
+    if (!focusEmail?.id) return
+    const m = emails.find(e => e.id === focusEmail.id)
+    if (m && !m.is_read && !readOverride[m.id]) {
+      setReadOverride(r => ({ ...r, [m.id]: true }))
+      supabase.from('emails').update({ is_read: true }).eq('id', m.id).then(() => {})
+    }
+  }, [focusEmail, emails])
+
   const toggleExpand = (m) => {
+    triggerHaptic()
     setExpanded(e => ({ ...e, [m.id]: !e[m.id] }))
     if (!m.is_read && !readOverride[m.id]) {
       setReadOverride(r => ({ ...r, [m.id]: true }))
@@ -94,11 +145,14 @@ export default function InboxSheetContent({ focusEmail }) {
   }
 
   const handleDraftReply = async (emailId) => {
+    triggerHaptic()
     if (drafts[emailId]) { setDrafts(d => ({ ...d, [emailId]: null })); return }
     setLoading(l => ({ ...l, [emailId]: true }))
     try {
       const draft = await draftReply(emailId)
       setDrafts(d => ({ ...d, [emailId]: draft }))
+    } catch {
+      setDrafts(d => ({ ...d, [emailId]: null }))
     } finally {
       setLoading(l => ({ ...l, [emailId]: false }))
     }
@@ -114,6 +168,7 @@ export default function InboxSheetContent({ focusEmail }) {
   }
 
   const syncOutlook = async () => {
+    triggerHaptic()
     setSyncing(true)
     setSyncError(null)
     try {
@@ -128,40 +183,24 @@ export default function InboxSheetContent({ focusEmail }) {
     }
   }
 
-  return (
-    <div style={{ padding: '16px 20px 20px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 22, fontWeight: 600, color: 'var(--text)' }}>
-          Inbox
-        </div>
-        <button
-          onClick={syncOutlook}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 5,
-            fontSize: 11, fontWeight: 600, color: 'var(--accentText)',
-            background: 'var(--accentSoft)', border: 'none', borderRadius: 7,
-            padding: '4px 9px', cursor: syncing ? 'default' : 'pointer',
-            fontFamily: 'inherit', opacity: syncing ? 0.6 : 1,
-          }}
-        >
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ animation: syncing ? 'spin 1s linear infinite' : 'none' }}>
-            <path d="M23 4v6h-6M1 20v-6h6"/>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-          </svg>
-          {syncing ? 'Syncing…' : 'Sync Outlook'}
-        </button>
-      </div>
-      {syncError && (
-        <div style={{ fontSize: 11.5, color: '#C0392B', background: 'rgba(192,57,43,0.08)', borderRadius: 8, padding: '6px 10px', marginTop: 8 }}>
-          {syncError}
-        </div>
-      )}
+  const syncButton = (
+    <ChipButton onClick={syncOutlook} disabled={syncing} aria-label="Sync Outlook">
+      <Icon name="sync" size={15} stroke={2.2} style={{ animation: syncing ? 'spin 1s linear infinite' : 'none' }} />
+      {syncing ? 'Syncing' : 'Sync'}
+    </ChipButton>
+  )
+
+  const list = (
+    <div className="g" style={{ borderRadius: 28, padding: '4px 0' }}>
       {!emailsLoading && emails.length === 0 && (
-        <div style={{ padding: '20px 0', textAlign: 'center', fontSize: 12.5, color: 'var(--faint)' }}>
-          No emails yet. Tap Sync Outlook to check your inbox.
+        <div style={{ minHeight: 56, padding: '16px 18px', display: 'flex', alignItems: 'center', fontSize: 15, color: 'var(--muted)' }}>
+          No emails yet. Tap Sync to check Outlook.
         </div>
       )}
-      {emails.map(m => (
+      {emailsLoading && emails.length === 0 && (
+        <div style={{ minHeight: 56, padding: '16px 18px', display: 'flex', alignItems: 'center', fontSize: 15, color: 'var(--muted)' }}>Loading…</div>
+      )}
+      {emails.map((m, i) => (
         <EmailRow
           key={m.id}
           m={m}
@@ -174,8 +213,32 @@ export default function InboxSheetContent({ focusEmail }) {
           onToggleExpand={toggleExpand}
           onDraftReply={handleDraftReply}
           onCopyAndOpenOutlook={copyAndOpenOutlook}
+          divider={i < emails.length - 1}
         />
       ))}
+    </div>
+  )
+
+  if (embedded) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>Inbox</h2>
+          {syncButton}
+        </div>
+        {syncError && <Note type="error">{syncError}</Note>}
+        {list}
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <PageHeader title="Inbox" right={syncButton} />
+      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {syncError && <Note type="error">{syncError}</Note>}
+        {list}
+      </div>
     </div>
   )
 }

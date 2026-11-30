@@ -3,8 +3,8 @@
   "short_name": "Clark",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#568db3",
+  "background_color": "#EDF0F6",
+  "theme_color": "#2563C9",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },

@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef, Component } from 'react'
-import Header from './Header.jsx'
 import TabBar from './TabBar.jsx'
 import TodayScreen from './TodayScreen.jsx'
 import ClubsScreen from './ClubsScreen.jsx'
@@ -14,6 +13,7 @@ import { clearCredentialId } from './lib/webauthn.js'
 import { useIsDesktop } from './lib/useBreakpoint.js'
 import LockScreen from './LockScreen.jsx'
 import DesktopApp from './DesktopApp.jsx'
+import { ThemeContext, loadThemePrefs, saveThemePrefs, accentFor, themeVars, themeColorHex } from './lib/theme.js'
 
 class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -22,13 +22,13 @@ class ErrorBoundary extends Component {
     if (this.state.error) {
       return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
-          <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 20, fontWeight: 600, color: 'var(--text)' }}>Something went wrong</div>
+          <div style={{ fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>Something went wrong</div>
           <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.5 }}>
             {this.state.error?.message || 'Unknown error'}
           </div>
           <button
             onClick={() => { this.setState({ error: null }); window.location.reload() }}
-            style={{ padding: '10px 20px', borderRadius: 10, background: 'var(--accent)', color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+            style={{ height: 44, padding: '0 20px', borderRadius: 22, background: 'var(--accent)', color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
           >
             Reload Clark
           </button>
@@ -38,19 +38,6 @@ class ErrorBoundary extends Component {
     return this.props.children
   }
 }
-
-const LIGHT = {
-  bg: '#F0EEE6', card: '#FFFFFF', cardAlt: '#FAF8F2',
-  text: '#262420', muted: '#6B675C', faint: '#9A9486',
-  border: 'rgba(40,36,28,0.10)', borderStrong: 'rgba(40,36,28,0.18)',
-}
-const DARK = {
-  bg: '#1A1815', card: '#26231F', cardAlt: '#211E19',
-  text: '#ECE7DD', muted: '#A39C8E', faint: '#6E685B',
-  border: 'rgba(255,255,255,0.09)', borderStrong: 'rgba(255,255,255,0.20)',
-}
-
-const ACCENT = '#568DB3'
 
 // Reserved space at the bottom of each scrollable tab so its last content
 // isn't hidden behind the floating tab bar, which overlays content rather
@@ -65,9 +52,19 @@ export default function App() {
   const isDesktop = useIsDesktop()
   const [screen, setScreen] = useState('today')
   const [previousScreen, setPreviousScreen] = useState('today')
-  const [dark, setDark] = useState(systemPrefersDark)
+  const [systemDark, setSystemDark] = useState(systemPrefersDark)
+  const [themePrefs, setThemePrefsState] = useState(loadThemePrefs)
+  const setThemePrefs = useCallback((next) => {
+    setThemePrefsState(prev => {
+      const value = typeof next === 'function' ? next(prev) : { ...prev, ...next }
+      saveThemePrefs(value)
+      return value
+    })
+  }, [])
   const [filter, setFilter] = useState('All')
   const [focusEmail, setFocusEmail] = useState(null) // { id, token } | null
+  const [askOpen, setAskOpen] = useState(false)
+  const closeAsk = useCallback(() => setAskOpen(false), [])
 
   // Auth state: null=checking, false=locked, true=unlocked
   const [authed, setAuthed] = useState(null)
@@ -81,7 +78,7 @@ export default function App() {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)')
     if (!media) return
 
-    const syncSystemTheme = () => setDark(media.matches)
+    const syncSystemTheme = () => setSystemDark(media.matches)
     syncSystemTheme()
 
     media.addEventListener('change', syncSystemTheme)
@@ -157,176 +154,147 @@ export default function App() {
 
   const openCalendar = useCallback(() => setScreen('calendar'), [])
 
-  const base = dark ? DARK : LIGHT
-  const accentText = dark
-    ? 'color-mix(in srgb, #568DB3 70%, #ffffff 30%)'
-    : 'color-mix(in srgb, #568DB3 80%, #000000 20%)'
-  const accentSoft = dark ? 'rgba(86,141,179,0.20)' : 'rgba(86,141,179,0.13)'
-  // Liquid-glass tokens for the nav/chrome layer only (tab bar, sheets,
-  // apps dropdown) — content cards never reference these. Tinted toward
-  // the app's own bg hue (not neutral white/black) so blurred glass still
-  // reads as "Clark's cream", not a mismatched off-white/gray frost.
-  const glassSurface = dark ? 'rgba(26,24,21,0.45)' : 'rgba(240,238,230,0.45)'
-  const glassBorder = 'rgba(255,255,255,0.35)'
-
+  const dark = themePrefs.mode === 'System' ? systemDark : themePrefs.mode === 'Dark'
+  const accent = accentFor(themePrefs)
   const themeStyle = {
-    '--bg': base.bg,
-    '--card': base.card,
-    '--cardAlt': base.cardAlt,
-    '--surface-2': base.card,
-    '--text': base.text,
-    '--muted': base.muted,
-    '--faint': base.faint,
-    '--border': base.border,
-    '--borderStrong': base.borderStrong,
-    '--accent': ACCENT,
-    '--accentText': accentText,
-    '--accentSoft': accentSoft,
-    '--glassSurface': glassSurface,
-    '--glassBorder': glassBorder,
-    background: base.bg,
-    color: base.text,
+    ...themeVars(accent, dark),
+    background: 'var(--bg)',
+    color: 'var(--text)',
+    colorScheme: dark ? 'dark' : 'light',
   }
+  const frameProps = { className: 'app-frame', style: themeStyle, 'data-mode': dark ? 'dark' : 'light' }
+  const themeValue = { prefs: themePrefs, setPrefs: setThemePrefs, dark, accent }
+
+  // Status bar / browser chrome and the page around the phone mockup follow the theme.
+  useEffect(() => {
+    const color = themeColorHex(accent, dark)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+    document.documentElement.style.setProperty('--page-bg', dark ? '#050507' : '#E9EAEE')
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+  }, [accent, dark])
 
   const showChrome = screen !== 'setup' && screen !== 'settings'
 
-  if (authed === null) {
-    return (
+  const shell = (children) => (
+    <ThemeContext.Provider value={themeValue}>
       <div className="app-shell">
-        <div className="app-frame" style={themeStyle}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 26, fontWeight: 600, color: 'var(--faint)' }}>
-              Clark
-            </div>
-          </div>
+        <div {...frameProps}>{children}</div>
+      </div>
+    </ThemeContext.Provider>
+  )
+
+  const oauthBanner = oauthMessage && (
+    <div
+      role="status"
+      onClick={() => setOauthMessage(null)}
+      style={{
+        position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', left: 12, right: 12, zIndex: 50,
+        background: oauthMessage.type === 'error' ? 'var(--danger)' : 'var(--accent)',
+        color: '#fff', borderRadius: 22, padding: '14px 18px',
+        fontSize: 15, lineHeight: 1.4, cursor: 'pointer',
+        boxShadow: '0 12px 30px -12px rgba(0,0,0,0.45)',
+      }}
+    >
+      {oauthMessage.text}
+    </div>
+  )
+
+  if (authed === null) {
+    return shell(
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--faint)' }}>
+          Clark
         </div>
       </div>
     )
   }
 
   if (authed === false) {
-    return (
-      <div className="app-shell">
-        <div className="app-frame" style={themeStyle}>
-          <LockScreen onUnlock={handleUnlock} />
-        </div>
-      </div>
+    return shell(<LockScreen onUnlock={handleUnlock} />)
+  }
+
+  const openSettings = () => { setPreviousScreen(screen); setAskOpen(false); setScreen('settings') }
+
+  // Desktop (>=1024px): a separate three-column layout. Settings/Setup stay
+  // the same full-page overlays either way.
+  if (isDesktop) {
+    return shell(
+      <>
+        {oauthBanner}
+        {screen === 'settings' ? (
+          <SettingsScreen onBack={() => setScreen(previousScreen)} />
+        ) : screen === 'setup' ? (
+          <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
+        ) : (
+          <DesktopApp onOpenSettings={openSettings} onLock={handleLock} />
+        )}
+      </>
     )
   }
 
-  // Desktop (>=1024px): a completely separate layout (Batch 8) — no tab
-  // bar, no sheets, no glass. Settings/Setup stay as the same full-page
-  // overlays either way; everything else renders via DesktopApp instead
-  // of the mobile screen tree below.
-  if (isDesktop) {
-    return (
-      <div className="app-shell">
-        <div className="app-frame" style={themeStyle}>
-          {oauthMessage && (
-            <div
-              onClick={() => setOauthMessage(null)}
-              style={{
-                position: 'absolute', top: 12, left: 12, right: 12, zIndex: 50,
-                background: oauthMessage.type === 'error' ? 'rgba(192,57,43,0.95)' : 'var(--accent)',
-                color: '#fff', borderRadius: 12, padding: '12px 16px',
-                fontSize: 13, lineHeight: 1.4, cursor: 'pointer',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-              }}
-            >
-              {oauthMessage.text}
-            </div>
-          )}
-          {screen === 'settings' ? (
-            <SettingsScreen onBack={() => setScreen(previousScreen)} />
-          ) : screen === 'setup' ? (
-            <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
-          ) : (
-            <DesktopApp
-              onOpenSettings={() => { setPreviousScreen(screen); setScreen('settings') }}
+  const layer = (id) => ({ position: 'absolute', inset: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: TAB_BAR_CLEARANCE, display: screen === id ? 'block' : 'none' })
+
+  return shell(
+    <>
+      {oauthBanner}
+      <ErrorBoundary>
+        {/* All four tabs stay mounted in their own scroll layers, so
+            switching tabs only toggles visibility: drafts, scroll position
+            and expand/collapse state survive navigating away and back. */}
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: 0, display: screen === 'today' ? 'block' : 'none' }}>
+            <TodayScreen
+              scrollRef={todayScrollRef}
+              bottomClearance={TAB_BAR_CLEARANCE}
+              filter={filter}
+              onFilter={setFilter}
+              onOpenCalendar={openCalendar}
+              onOpenInbox={openInbox}
+              onOpenSettings={openSettings}
               onLock={handleLock}
             />
+          </div>
+          <div ref={clubsScrollRef} style={layer('clubs')}>
+            <ClubsScreen />
+          </div>
+          <div ref={calendarScrollRef} style={layer('calendar')}>
+            <CalendarScreen />
+          </div>
+          <div ref={inboxScrollRef} style={layer('inbox')}>
+            <InboxScreen focusEmail={focusEmail} />
+          </div>
+          {/* keepMounted so the conversation survives closing the sheet */}
+          <Sheet
+            open={askOpen && showChrome}
+            onClose={closeAsk}
+            variant="full"
+            flush
+            keepMounted
+            dragHandleOnly
+            ariaLabel="Ask Clark"
+          >
+            <AskScreen onBack={closeAsk} />
+          </Sheet>
+          {screen === 'settings' && (
+            <SettingsScreen onBack={() => setScreen(previousScreen)} />
+          )}
+          {screen === 'setup' && (
+            <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
           )}
         </div>
-      </div>
-    )
-  }
+      </ErrorBoundary>
 
-  return (
-    <div className="app-shell">
-      <div className="app-frame" style={themeStyle}>
-        {oauthMessage && (
-          <div
-            onClick={() => setOauthMessage(null)}
-            style={{
-              position: 'absolute', top: 12, left: 12, right: 12, zIndex: 50,
-              background: oauthMessage.type === 'error' ? 'rgba(192,57,43,0.95)' : 'var(--accent)',
-              color: '#fff', borderRadius: 12, padding: '12px 16px',
-              fontSize: 13, lineHeight: 1.4, cursor: 'pointer',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-            }}
-          >
-            {oauthMessage.text}
-          </div>
-        )}
-        {showChrome && (
-          <Header
-            onOpenSettings={() => { setPreviousScreen(screen); setScreen('settings') }}
-            onLock={handleLock}
-          />
-        )}
-
-        <ErrorBoundary>
-          {/* Relative container — all four tabs stay mounted in their own
-              scroll layers, so switching tabs only toggles visibility:
-              drafts, scroll position, expand/collapse state, etc. all
-              survive navigating away and back. */}
-          <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-            <div ref={todayScrollRef} style={{ position: 'absolute', inset: 0, overflowY: 'auto', paddingBottom: TAB_BAR_CLEARANCE, display: screen === 'today' ? 'block' : 'none' }}>
-              <TodayScreen filter={filter} onFilter={setFilter} onOpenCalendar={openCalendar} onOpenInbox={openInbox} />
-            </div>
-            <div ref={clubsScrollRef} style={{ position: 'absolute', inset: 0, overflowY: 'auto', paddingBottom: TAB_BAR_CLEARANCE, display: screen === 'clubs' ? 'block' : 'none' }}>
-              <ClubsScreen />
-            </div>
-            <div ref={calendarScrollRef} style={{ position: 'absolute', inset: 0, overflowY: 'auto', paddingBottom: TAB_BAR_CLEARANCE, display: screen === 'calendar' ? 'block' : 'none' }}>
-              <CalendarScreen />
-            </div>
-            <div ref={inboxScrollRef} style={{ position: 'absolute', inset: 0, overflowY: 'auto', paddingBottom: TAB_BAR_CLEARANCE, display: screen === 'inbox' ? 'block' : 'none' }}>
-              <InboxScreen focusEmail={focusEmail} />
-            </div>
-            {/* keepMounted so the conversation survives switching tabs even
-                while the sheet itself is closed */}
-            <Sheet
-              open={screen === 'ask'}
-              onClose={() => setScreen('today')}
-              variant="full"
-              flush
-              keepMounted
-              ariaLabel="Ask Clark"
-            >
-              <AskScreen onBack={() => setScreen('today')} />
-            </Sheet>
-            {screen === 'settings' && (
-              <SettingsScreen
-                onBack={() => setScreen(previousScreen)}
-              />
-            )}
-            {screen === 'setup' && (
-              <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
-            )}
-          </div>
-        </ErrorBoundary>
-
-        {showChrome && (
-          <TabBar screen={screen} onNavigate={(next) => {
-            if (next === screen) {
-              const refs = { today: todayScrollRef, clubs: clubsScrollRef, calendar: calendarScrollRef, inbox: inboxScrollRef }
-              refs[next]?.current?.scrollTo({ top: 0, behavior: 'smooth' })
-            } else {
-              setScreen(next)
-            }
-          }} />
-        )}
-      </div>
-    </div>
+      {showChrome && (
+        <TabBar screen={screen} onNavigate={(next) => {
+          if (next === 'ask') { setAskOpen(true); return }
+          if (next === screen) {
+            const refs = { today: todayScrollRef, clubs: clubsScrollRef, calendar: calendarScrollRef, inbox: inboxScrollRef }
+            refs[next]?.current?.scrollTo({ top: 0, behavior: 'smooth' })
+          } else {
+            setScreen(next)
+          }
+        }} />
+      )}
+    </>
   )
 }

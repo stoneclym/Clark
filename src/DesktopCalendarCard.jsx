@@ -59,15 +59,15 @@ export default function DesktopCalendarCard({ expanded, onToggleExpand, overlayH
   const isoFor = (day) => `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
   return (
-    <div style={{ position: 'relative', background: 'var(--card)', border: 'var(--card-border)', borderRadius: 22, boxShadow: 'var(--card-shadow)', boxSizing: 'border-box' }}>
+    <div className="g" style={{ position: 'relative', borderRadius: 28, boxSizing: 'border-box' }}>
       <div style={{ padding: 20 }}>
         <div onClick={() => { triggerHaptic(); onToggleExpand() }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--faint)' }}>
+          <div style={{ fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text)' }}>
             Calendar
           </div>
           <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <MonthArrow dir="prev" onClick={() => shiftMonth(-1)} />
-            <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 15, fontWeight: 500, color: 'var(--text)', minWidth: 118, textAlign: 'center' }}>
+            <div style={{ fontFamily: 'var(--font-head)', fontSize: 15, fontWeight: 500, color: 'var(--text)', minWidth: 118, textAlign: 'center' }}>
               {monthLabel}
             </div>
             <MonthArrow dir="next" onClick={() => shiftMonth(1)} />
@@ -125,7 +125,7 @@ export default function DesktopCalendarCard({ expanded, onToggleExpand, overlayH
         position: 'absolute', top: '100%', left: 0, right: 0, marginTop: SPACE.card, zIndex: 20,
         height: expanded ? overlayHeight : 0, overflow: 'hidden',
         transition: 'height 0.28s ease',
-        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 22,
+        background: 'var(--surface-2)', WebkitBackdropFilter: 'blur(24px)', backdropFilter: 'blur(24px)', border: 'none', borderRadius: 28,
         boxShadow: expanded ? '0 18px 44px rgba(20,18,14,0.28)' : 'none',
         boxSizing: 'border-box',
       }}>

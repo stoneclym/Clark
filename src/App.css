@@ -4,15 +4,19 @@
 
 body {
   margin: 0;
-  background: #E4E1D8;
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+  background: var(--page-bg, #EEF0F4);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
-button {
+button, input, textarea, select {
   font-family: inherit;
+  color: inherit;
 }
+
+a { color: inherit; }
 
 ::-webkit-scrollbar {
   width: 0;
@@ -30,52 +34,54 @@ button {
   100% { opacity: 0; }
 }
 
+@keyframes clarkFadeIn {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  background: #E4E1D8;
 }
 
 .app-frame {
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   position: relative;
+  overflow: hidden;
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
 }
 
-@media (min-width: 520px) {
+/* Phone mockup on wide-but-not-desktop screens */
+@media (min-width: 520px) and (max-width: 1023px) {
   .app-shell {
     padding: 28px 16px 48px;
   }
   .app-frame {
     width: 402px;
-    min-height: 800px;
-    border-radius: 48px;
-    overflow: hidden;
+    height: 874px;
+    max-height: calc(100vh - 56px);
+    border-radius: 56px;
     box-shadow: 0 40px 80px rgba(0,0,0,0.20), 0 0 0 1px rgba(0,0,0,0.10);
   }
 }
 
-/* ─── Desktop (>=1024px) ────────────────────────────────────────────
-   Undoes the 520px "phone mockup" treatment above — desktop gets a
-   full-bleed dashboard layout instead, so the app-frame goes back to
-   filling the real viewport. 520-1023px (tablet) keeps the phone-mockup
-   mobile layout entirely as-is; only >=1024px switches. */
+/* Desktop (>=1024px): full-bleed dashboard */
 @media (min-width: 1024px) {
   .app-shell {
-    padding: 0;
     align-items: stretch;
   }
   .app-frame {
-    width: 100%;
-    max-width: none;
+    height: auto;
     min-height: 100vh;
-    border-radius: 0;
     overflow: visible;
-    box-shadow: none;
   }
 }
 
@@ -83,70 +89,149 @@ button {
   margin-bottom: 0 !important;
 }
 
-/* ─── Motion ──────────────────────────────────────────────────────
-   No animation library in this project — --spring approximates a
-   snappy, non-oscillating spring (stiffness ~320 / damping ~32) via a
-   tuned cubic-bezier, shared by every glass-surface transition (sheets,
-   the FAB, the apps dropdown, Settings' swipe-back snap). */
+/* ─── Motion ─────────────────────────────────────────────────────── */
 :root {
   --spring: 300ms cubic-bezier(0.25, 0.9, 0.35, 1);
+  --drawer-spring: 550ms cubic-bezier(.2, .9, .2, 1.04);
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
     --spring: 120ms linear;
+    --drawer-spring: 120ms linear;
   }
 }
 
-/* ─── Card elevation ──────────────────────────────────────────────
-   Mobile cards use a hairline border + a barely-there shadow. Desktop
-   (Batch 8) wants flat, solid, soft-shadow-only cards with no border —
-   reusing the exact same mobile card components (Card/DashboardCard/
-   BrainDumpCard/TasksCard/GradesCard in TodayScreen.jsx) rather than
-   forking them, so this is the one thing about them that's breakpoint-
-   aware, via plain CSS custom properties (invisible to mobile, which
-   never matches the >=1024px query). */
+/* Legacy card tokens still used by the desktop layout */
 :root {
-  --card-border: 1px solid var(--border);
-  --card-shadow: 0 1px 2px rgba(40,36,28,0.05);
-}
-@media (min-width: 1024px) {
-  :root {
-    --card-border: none;
-    --card-shadow: 0 4px 20px rgba(40,36,28,0.08);
-  }
+  --card-border: none;
+  --card-shadow: 0 1px 2px rgba(20,20,40,.05), 0 14px 30px -16px rgba(20,20,60,.22);
 }
 
-/* ─── Liquid glass ────────────────────────────────────────────────
-   Reserved for the transient nav/chrome layer only (tab bar, sheets, the
-   apps dropdown) — content cards stay flat/solid.
+/* ─── Liquid glass (CSS-only) ───────────────────────────────────────
+   Blur + saturation, an inner top highlight, a soft inner glow and a
+   drop shadow. No SVG displacement filters — iPhone Safari ignores them.
+   .g    — cards, tiles, lists, tab bar, popovers
+   .c    — chips, icon buttons and boxes inside a card
+   .lens — the selected tab's raised pill
+   Light values are the default; [data-mode="dark"] swaps them. */
+.g {
+  position: relative;
+  background: rgba(255,255,255,.62);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    inset 0 0 0 1px rgba(255,255,255,.75),
+    inset 0 0 14px rgba(255,255,255,.55),
+    inset 0 -1px 0 rgba(0,0,0,.05),
+    0 1px 2px rgba(20,20,40,.05),
+    0 14px 30px -16px rgba(20,20,60,.22);
+}
+[data-mode="dark"] .g {
+  background: rgba(255,255,255,.065);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.2),
+    inset 0 0 0 1px rgba(255,255,255,.08),
+    inset 0 0 16px rgba(255,255,255,.04),
+    inset 0 -1px 0 rgba(0,0,0,.35),
+    0 18px 34px -18px rgba(0,0,0,.7);
+}
 
-   .glass is applied to a plain position:absolute; inset:0 filler that is
-   the FIRST CHILD of a separate outer wrapper owning overflow:hidden +
-   border-radius (see Sheet.jsx/TabBar.jsx/TopPills.jsx). Some WebKit
-   versions don't reliably clip a backdrop-filter to its OWN border-radius
-   (even with border-radius: inherit on the same element), which showed
-   up as a square blur "halo" poking past a sheet's rounded corners —
-   clipping a plain child via an ancestor's overflow:hidden instead is a
-   much more broadly-supported code path. */
+.c {
+  background: rgba(255,255,255,.7);
+  box-shadow: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255,255,255,.8), 0 1px 2px rgba(20,20,40,.06);
+}
+[data-mode="dark"] .c {
+  background: rgba(255,255,255,.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.07);
+}
+
+.lens {
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 3px 10px rgba(20,20,50,.14), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgba(20,20,50,.05);
+}
+[data-mode="dark"] .lens {
+  background: rgba(255,255,255,.14);
+  box-shadow: 0 3px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+.ph::placeholder { color: #7C7C86; }
+[data-mode="dark"] .ph::placeholder { color: rgba(235,235,245,.5); }
+
+/* Legacy .glass filler used by Sheet */
 .glass {
-  background: var(--glassSurface);
-  -webkit-backdrop-filter: blur(16px) saturate(210%);
-  backdrop-filter: blur(16px) saturate(210%);
-  border: 1px solid var(--glassBorder);
+  background: var(--sheetBg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.6);
 }
+[data-mode="dark"] .glass {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.08);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background: var(--surface-2);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border-color: var(--border);
-  }
+  .g, .glass { background: var(--surface-2); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
+  .g, .glass {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: var(--surface-2) !important;
-    border-color: var(--border) !important;
   }
+}
+
+/* Tap feedback for pill buttons */
+.press { transition: transform 160ms ease, opacity 160ms ease; }
+.press:active { transform: scale(.96); }
+
+/* Round checkbox — 1.75px ring, fills with the accent when done */
+.ring-check {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  flex: none;
+  border-radius: 50%;
+  border: 1.75px solid var(--ring);
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.ring-check:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ring-check:checked::after {
+  content: '';
+  width: 38%;
+  height: 22%;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: translateY(-15%) rotate(-45deg);
+}
+.ring-check:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Horizontal chip row that scrolls instead of wrapping */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }

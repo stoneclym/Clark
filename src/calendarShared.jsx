@@ -1,111 +1,109 @@
 import { sentenceCaseTaskTitle } from './lib/taskTitles.js'
-import { getTaskDateInfo, OVERDUE_COLOR } from './lib/taskDates.js'
-import { taskKind, DOT_COLORS } from './lib/calendar.js'
+import { shortDateLabel } from './lib/taskDates.js'
+import { normalizeClassLabel } from './lib/classNames.js'
+import { DOT_COLORS } from './lib/calendar.js'
 
 export function Dot({ color }) {
-  return <div style={{ width: 7, height: 7, borderRadius: '50%', background: color, flexShrink: 0 }} />
+  return <span style={{ width: 7, height: 7, borderRadius: '50%', background: color, flexShrink: 0 }} />
 }
 
-export function SheetBlock({ title, children }) {
+export function NoSchoolBadge() {
   return (
-    <div>
-      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--faint)', marginBottom: 4 }}>
-        {title}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>{children}</div>
+    <span style={{ fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 999, background: 'rgba(154,86,179,0.14)', color: DOT_COLORS.noSchool }}>
+      No school
+    </span>
+  )
+}
+
+/** Day entry from buildMonthData → flat agenda items (meetings, tests, rest). */
+export function entryItems(entry, iso) {
+  if (!entry) return []
+  return [
+    ...(entry.meetings || []).map(m => ({ key: `m-${m.clubId}`, iso, kind: 'meeting', title: m.clubName, meeting: m })),
+    ...(entry.tests || []).map(t => ({ key: `t-${t.id}`, iso, kind: 'test', title: t.title, task: t })),
+    ...(entry.others || []).map(t => ({ key: `t-${t.id}`, iso, kind: 'due', title: t.title, task: t })),
+  ]
+}
+
+function timeOf(source) {
+  const s = shortDateLabel(source).short || ''
+  return s.includes(' · ') ? s.split(' · ')[1] : null
+}
+
+function describe(item, today) {
+  if (item.kind === 'meeting') {
+    const m = item.meeting
+    const time = timeOf({ due_at: m.dueAt, due_date_calc: m.date, original_due_text: m.when })
+    return { title: item.title, sub: 'Club meeting', when: time || '', color: DOT_COLORS.meeting, overdue: false }
+  }
+  const t = item.task
+  const overdue = item.iso < today
+  const tag = normalizeClassLabel(String(t.tag || '').trim()) || (t.category === 'Club' ? t.tag : '')
+  const time = timeOf(t)
+  return {
+    title: sentenceCaseTaskTitle(t.title),
+    sub: [tag, item.kind === 'test' ? 'Test' : null].filter(Boolean).join(' · '),
+    when: overdue ? 'Overdue' : (time || 'Due'),
+    color: overdue ? DOT_COLORS.overdue : DOT_COLORS.due,
+    overdue,
+  }
+}
+
+/** One agenda row. `badge` swaps the color bar for a date tile (Coming up). */
+export function AgendaRow({ item, today, badge = false, onClick }) {
+  const d = describe(item, today)
+  const date = new Date(`${item.iso}T12:00:00Z`)
+  const Tag = onClick ? 'button' : 'div'
+  const sub = badge ? [d.sub, d.when].filter(Boolean).join(' · ') : d.sub
+  return (
+    <Tag
+      onClick={onClick}
+      style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: badge ? 62 : 56, padding: badge ? '7px 12px 7px 10px' : '8px 18px', width: '100%', border: 0, background: 'transparent', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', color: 'var(--text)' }}
+    >
+      {badge ? (
+        <span className="c" style={{ width: 48, height: 48, borderRadius: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accentText)' }}>{date.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short' }).toUpperCase()}</span>
+          <span style={{ fontFamily: 'var(--font-round)', fontSize: 19, fontWeight: 700, lineHeight: 1 }}>{date.getUTCDate()}</span>
+        </span>
+      ) : (
+        <span style={{ width: 4, height: 28, borderRadius: 2, background: d.color, flex: 'none' }} />
+      )}
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <span style={{ fontSize: 17 }}>{d.title}</span>
+        {sub && <span style={{ fontSize: 13, color: d.overdue ? 'var(--danger)' : 'var(--muted)' }}>{sub}</span>}
+      </span>
+      {!badge && d.when && <span style={{ fontSize: 14, fontWeight: d.overdue ? 600 : 400, color: d.overdue ? 'var(--danger)' : 'var(--muted)', flexShrink: 0 }}>{d.when}</span>}
+    </Tag>
+  )
+}
+
+/** Glass list of a day's items (mobile Calendar tab). */
+export function AgendaList({ entry, today, iso }) {
+  const items = entryItems(entry, iso)
+  return (
+    <div className="g" style={{ borderRadius: 28, padding: '4px 0' }}>
+      {items.length === 0
+        ? <div style={{ minHeight: 56, padding: '0 18px', display: 'flex', alignItems: 'center', fontSize: 15, color: 'var(--muted)' }}>Nothing scheduled</div>
+        : items.map(item => <AgendaRow key={item.key} item={item} today={today} />)}
     </div>
   )
 }
 
-export function SheetTask({ task, today, iso }) {
-  const dateInfo = getTaskDateInfo(task)
-  const overdue = iso < today
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0' }}>
-      <Dot color={overdue ? DOT_COLORS.overdue : DOT_COLORS.due} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text)' }}>
-          {sentenceCaseTaskTitle(task.title)}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-          <span style={{ fontSize: 11.5, color: overdue ? OVERDUE_COLOR : 'var(--muted)' }}>
-            {overdue ? `Overdue · ${dateInfo.label}` : dateInfo.label}
-          </span>
-          {task.tag && (
-            <span style={{ fontSize: 10, fontWeight: 600, padding: '1.5px 7px', borderRadius: 999, background: 'var(--accentSoft)', color: 'var(--accentText)' }}>
-              {task.tag}
-            </span>
-          )}
-          {taskKind(task) === 'test' && (
-            <span style={{ fontSize: 10, fontWeight: 600, padding: '1.5px 7px', borderRadius: 999, background: 'rgba(86,141,179,0.12)', color: 'var(--accentText)' }}>
-              Test
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** Shared "what's due" content for a given date entry — used by both the
-    quick-peek Sheet and the full-calendar in-grid expansion. */
+/** Heading + agenda for a date, without its own card (desktop calendar). */
 export function DayAgenda({ iso, entry, today }) {
-  const meetings = entry?.meetings ?? []
-  const tests = entry?.tests ?? []
-  const others = entry?.others ?? []
-  const noSchool = entry?.dots?.noSchool
-  const empty = !meetings.length && !tests.length && !others.length
-
+  const items = entryItems(entry, iso)
   const dateLabel = new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
     timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric',
   })
-
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, color: 'var(--text)' }}>
-          {dateLabel}
-        </div>
-        {noSchool && (
-          <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: 'rgba(154,86,179,0.14)', color: DOT_COLORS.noSchool, letterSpacing: '0.03em', textTransform: 'uppercase' }}>
-            No school
-          </span>
-        )}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+        <div style={{ fontFamily: 'var(--font-head)', fontSize: 18, fontWeight: 600, color: 'var(--text)' }}>{dateLabel}</div>
+        {entry?.dots?.noSchool && <NoSchoolBadge />}
       </div>
-
-      {empty ? (
-        <div style={{ fontSize: 13.5, color: 'var(--faint)', padding: '18px 0 8px', textAlign: 'center' }}>
-          Nothing scheduled this day
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {meetings.length > 0 && (
-            <SheetBlock title="Meetings" color={DOT_COLORS.meeting}>
-              {meetings.map((m, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0' }}>
-                  <Dot color={DOT_COLORS.meeting} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{m.clubName}</div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 1 }}>{m.when}</div>
-                  </div>
-                </div>
-              ))}
-            </SheetBlock>
-          )}
-
-          {tests.length > 0 && (
-            <SheetBlock title="Tests" color={DOT_COLORS.due}>
-              {tests.map(task => <SheetTask key={task.id} task={task} today={today} iso={iso} />)}
-            </SheetBlock>
-          )}
-
-          {others.length > 0 && (
-            <SheetBlock title="Due & to do" color={DOT_COLORS.due}>
-              {others.map(task => <SheetTask key={task.id} task={task} today={today} iso={iso} />)}
-            </SheetBlock>
-          )}
-        </div>
-      )}
+      {items.length === 0
+        ? <div style={{ fontSize: 15, color: 'var(--muted)', padding: '12px 0 4px' }}>Nothing scheduled</div>
+        : <div style={{ margin: '0 -18px' }}>{items.map(item => <AgendaRow key={item.key} item={item} today={today} />)}</div>}
     </div>
   )
 }

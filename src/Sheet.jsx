@@ -8,19 +8,20 @@ const RUBBER_BAND = 0.25 // resistance when dragging past the sheet's resting po
 const CLOSE_ANIM_MS = 280
 
 /**
- * Shared bottom sheet — glass scrim + slide-up panel with velocity-aware
- * swipe-down and tap-outside dismiss. Generalizes the pattern CalendarCard's
- * DaySheet already used, so Calendar/Ask Clark don't each build their own.
+ * Shared bottom sheet — scrim + slide-up glass panel with velocity-aware
+ * swipe-down and tap-outside dismiss.
  *
- * variant="peek": inset bottom sheet, maxHeight 70vh (quick-peek use).
- * variant="full": near-fullscreen, edge-to-edge, ~94vh (full-browse use).
- * keepMounted: never unmount children on close (just animate off-screen) —
- *   for sheets whose content needs to survive being "closed", e.g. Ask
- *   Clark's conversation surviving a tab switch.
- * flush: content fills the panel with no default padding/scroll, so the
- *   child can own its own header/scroll-region/footer layout.
+ * The panel floats 8px in from the screen edges with 48px corners (the
+ * iPhone's 56px screen radius minus the 8px inset).
+ *
+ * variant="peek": content-height sheet, up to ~75% of the screen.
+ * variant="full": fills the screen below the status bar.
+ * keepMounted: never unmount children on close (Ask Clark's conversation).
+ * flush: child owns its own header/scroll/footer layout.
+ * dragHandleOnly: only the grabber row starts a swipe (for sheets whose
+ *   content scrolls, so a scroll never turns into a dismiss).
  */
-export default function Sheet({ open, onClose, variant = 'peek', children, ariaLabel, keepMounted = false, flush = false }) {
+export default function Sheet({ open, onClose, variant = 'peek', children, ariaLabel, keepMounted = false, flush = false, dragHandleOnly = false }) {
   const reducedMotion = useReducedMotion()
   const [rendered, setRendered] = useState(open)
   const [entered, setEntered] = useState(false)
@@ -41,6 +42,13 @@ export default function Sheet({ open, onClose, variant = 'peek', children, ariaL
     const t = setTimeout(() => setRendered(false), CLOSE_ANIM_MS)
     return () => clearTimeout(t)
   }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
 
   if (!rendered) return null
 
@@ -65,73 +73,67 @@ export default function Sheet({ open, onClose, variant = 'peek', children, ariaL
     if (dy > SWIPE_THRESHOLD || velocity > VELOCITY_THRESHOLD) onClose()
   }
   const dragging = drag.current != null
+  const dragHandlers = { onTouchStart, onTouchMove, onTouchEnd }
 
   return (
     <div
       style={{
         position: 'fixed', inset: 0, zIndex: 40,
         display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
-        // The container itself must never intercept touches — only its
-        // scrim/panel children opt into pointerEvents individually. This
-        // matters most for keepMounted sheets (Ask Clark), which stay in
-        // the DOM permanently after the first open.
+        padding: isFull ? 'calc(env(safe-area-inset-top, 0px) + 16px) 8px 8px' : '0 8px 8px',
+        // The container never intercepts touches itself — only the scrim
+        // and panel opt in. Matters for keepMounted sheets (Ask Clark).
         pointerEvents: 'none',
       }}
     >
-      {/* A separate sibling above the panel — not a shared parent — so its
-          dark tint never sits directly behind the glass panel. Stacking
-          them (parent dims, child is also glass) would make the panel's
-          own backdrop-filter sample that darkness and look dimmed too. */}
       <div
         onClick={onClose}
+        aria-hidden="true"
         style={{
-          flex: 1,
-          background: entered ? 'rgba(20,18,14,0.35)' : 'rgba(20,18,14,0)',
+          position: 'absolute', inset: 0,
+          background: entered ? 'var(--scrim)' : 'transparent',
           transition: 'background 0.25s ease',
           pointerEvents: entered ? 'auto' : 'none',
         }}
       />
       <div
         role="dialog"
+        aria-modal="true"
         aria-label={ariaLabel}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
+        {...(dragHandleOnly ? {} : dragHandlers)}
         style={{
           position: 'relative',
-          borderRadius: '22px 22px 0 0',
+          borderRadius: isFull ? 48 : 40,
           width: '100%',
-          // dvh (not vh) for the full variant so it still shrinks correctly
-          // when the on-screen keyboard opens (e.g. Ask Clark's input).
-          height: isFull ? '94dvh' : undefined,
-          maxHeight: isFull ? '94dvh' : '70vh',
+          maxWidth: 560,
+          margin: '0 auto',
+          height: isFull ? '100%' : undefined,
+          maxHeight: isFull ? undefined : '78dvh',
+          display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
-          boxShadow: '0 -6px 30px rgba(20,18,14,0.18)',
+          boxShadow: '0 24px 60px -20px rgba(0,0,0,.45)',
           opacity: reducedMotion ? (entered ? 1 : 0) : 1,
-          // opacity:0 alone doesn't drop hit-testing — only relevant under
-          // reduced motion, where there's no off-screen transform to move
-          // the panel's hit box out of the way when "closed".
-          pointerEvents: reducedMotion && !entered ? 'none' : 'auto',
-          transform: reducedMotion ? 'none' : (entered ? `translateY(${dragY}px)` : 'translateY(100%)'),
+          pointerEvents: (reducedMotion ? entered : true) && open ? 'auto' : 'none',
+          transform: reducedMotion ? 'none' : (entered ? `translateY(${dragY}px)` : 'translateY(calc(100% + 16px))'),
           transition: reducedMotion
             ? 'opacity 120ms linear'
             : (dragging ? 'none' : 'transform var(--spring)'),
         }}
       >
-        {/* Plain filler clipped by the wrapper's own overflow:hidden above
-            — see the App.css .glass comment for why the blur/border live
-            here rather than directly on the rounded wrapper. */}
-        <div className="glass" style={{ position: 'absolute', inset: 0, borderBottom: 'none' }} />
-        <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 6px', flexShrink: 0 }}>
-            <div style={{ width: 36, height: 4, borderRadius: 999, background: 'var(--border)' }} />
+        {/* Glass lives on a plain filler clipped by this wrapper's own
+            overflow:hidden — some WebKit builds don't clip a transformed
+            element's backdrop-filter to its own border-radius. */}
+        <div className="glass" style={{ position: 'absolute', inset: 0 }} />
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+          <div {...(dragHandleOnly ? dragHandlers : {})} style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 4px', flexShrink: 0 }}>
+            <span style={{ width: 36, height: 5, borderRadius: 3, background: 'var(--ring)' }} />
           </div>
           {flush ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               {children}
             </div>
           ) : (
-            <div style={{ flex: 1, overflowY: 'auto', padding: isFull ? '0 0 20px' : '0 20px 30px' }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 20px 24px' }}>
               {children}
             </div>
           )}

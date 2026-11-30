@@ -15,10 +15,10 @@ export default function DesktopClubs() {
   return (
     <div style={{ padding: '36px 32px 48px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
-        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 26, fontWeight: 600, color: 'var(--text)' }}>
+        <div style={{ fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text)' }}>
           Clubs
         </div>
-        <div style={{ fontSize: 13, color: 'var(--muted)' }}>{clubs.length} leadership roles</div>
+        <div style={{ fontSize: 15, color: 'var(--muted)' }}>{clubs.length} roles</div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: SPACE.card }}>

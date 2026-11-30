@@ -13,10 +13,10 @@ import { computeDeadline, inferKind } from '../../supabase/functions/_shared/dea
 import { getTaskDateInfo } from './taskDates.js'
 
 export const DOT_COLORS = {
-  due: '#568db3',
-  noSchool: '#9a56b3',
-  overdue: '#b35656',
-  meeting: '#64b356',
+  due: 'var(--accent)',
+  noSchool: '#9A56B3',
+  overdue: '#D0453A',
+  meeting: '#3E9E5C',
 }
 
 const CLARK_ISO = new Intl.DateTimeFormat('en-CA', {
@@ -150,6 +150,55 @@ export function dayDots(entry) {
   if (dots.overdue) list.push(DOT_COLORS.overdue)
   if (dots.meeting) list.push(DOT_COLORS.meeting)
   return list
+}
+
+/**
+ * Flat, date-ordered agenda of open tasks + club meetings from `fromISO`
+ * (inclusive) through `days` days later — spans months, unlike
+ * buildMonthData. Each item: { key, iso, kind: 'meeting'|'test'|'due',
+ * title, task?, meeting? }.
+ */
+export function agendaItems({ tasks, clubs, settings, fromISO, days = 14, now = new Date() }) {
+  const start = fromISO || todayISO(now)
+  const end = addDays(start, days)
+  const items = []
+  for (const task of tasks || []) {
+    if (task.done) continue
+    const iso = taskDateISO(task)
+    if (!iso || iso < start || iso > end) continue
+    items.push({ key: `t-${task.id}`, iso, kind: taskKind(task) === 'test' ? 'test' : 'due', title: task.title, task })
+  }
+  for (const meeting of resolveClubMeetings(clubs, settings, now)) {
+    if (meeting.date < start || meeting.date > end) continue
+    items.push({ key: `m-${meeting.clubId}`, iso: meeting.date, kind: 'meeting', title: meeting.clubName, meeting })
+  }
+  const rank = { meeting: 0, test: 1, due: 2 }
+  items.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : rank[a.kind] - rank[b.kind]))
+  return items
+}
+
+/**
+ * The next scheduled *event* (club meeting, or a test/event-kind task) that
+ * hasn't happened yet — for the Today "Next up" tile.
+ */
+export function nextUpItem({ tasks, clubs, settings, now = new Date() }) {
+  const today = todayISO(now)
+  const candidates = []
+  for (const m of resolveClubMeetings(clubs, settings, now)) {
+    if (m.date < today) continue
+    if (m.dueAt && new Date(m.dueAt) < now && m.date === today && /\d/.test(m.when)) continue
+    candidates.push({ title: m.clubName, iso: m.date, at: m.dueAt ? new Date(m.dueAt) : null, source: { due_at: m.dueAt, due_date_calc: m.date, original_due_text: m.when }, kind: 'meeting' })
+  }
+  for (const t of tasks || []) {
+    if (t.done) continue
+    const kind = taskKind(t)
+    if (kind !== 'test' && kind !== 'event') continue
+    const iso = taskDateISO(t)
+    if (!iso || iso < today) continue
+    candidates.push({ title: t.title, iso, at: t.due_at ? new Date(t.due_at) : null, source: t, kind })
+  }
+  candidates.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0)))
+  return candidates[0] || null
 }
 
 export { todayISO, addDays }

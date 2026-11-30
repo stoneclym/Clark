@@ -1,154 +1,110 @@
 import { useClubs } from './hooks/useClubs.js'
 import { useSchedule } from './hooks/useSchedule.js'
 import { computeDeadline } from '../supabase/functions/_shared/deadlineEngine.js'
-import { getTaskDateInfo, compareTaskDates, OVERDUE_COLOR } from './lib/taskDates.js'
+import { compareTaskDates, shortDateLabel } from './lib/taskDates.js'
+import { triggerHaptic } from './lib/haptics.js'
+import { PageHeader, Avatar, RingCheck, Icon } from './ui.jsx'
 
 export default function ClubsScreen() {
   const { clubs, loading, toggleClubTask, deleteMeeting } = useClubs()
   const { settings } = useSchedule()
 
-  if (loading) {
-    return (
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontSize: 14, color: 'var(--muted)' }}>Loading clubs…</div>
-      </div>
-    )
-  }
-
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 14, padding: '16px 16px 18px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '2px 2px 0' }}>
-        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 22, fontWeight: 600, color: 'var(--text)' }}>
-          Clubs
-        </div>
-        <div style={{ fontSize: 12, color: 'var(--muted)' }}>{clubs.length} leadership roles</div>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <PageHeader
+        title="Clubs"
+        right={!loading && <span style={{ fontSize: 15, color: 'var(--muted)', paddingBottom: 6 }}>{clubs.length} {clubs.length === 1 ? 'role' : 'roles'}</span>}
+      />
+      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {loading
+          ? <div className="g" style={{ borderRadius: 28, padding: 18, fontSize: 15, color: 'var(--muted)' }}>Loading clubs…</div>
+          : clubs.map(club => (
+              <ClubCard key={club.id} club={club} onToggleTask={toggleClubTask} onDeleteMeeting={deleteMeeting} settings={settings} />
+            ))}
       </div>
-
-      {clubs.map(club => (
-        <ClubCard key={club.id} club={club} onToggleTask={toggleClubTask} onDeleteMeeting={deleteMeeting} settings={settings} />
-      ))}
     </div>
   )
 }
 
-// Same date/time formatting logic tasks use (computeDeadline + getTaskDateInfo)
-// so a meeting entered as "Tuesday", "next Wednesday at 4", or "tomorrow at
-// 3:30" always displays in the same normalized format, regardless of phrasing.
-function meetingDateInfo(whenText, settings) {
+// Same date/time logic tasks use (computeDeadline) so a meeting entered as
+// "Tuesday", "next Wednesday at 4", or "tomorrow at 3:30" always displays
+// the same normalized way, regardless of phrasing.
+function meetingLabel(whenText, settings) {
   const deadline = computeDeadline({ kind: 'event', dueText: whenText }, settings)
-  return getTaskDateInfo(deadline)
+  const info = shortDateLabel(deadline)
+  if (!info.hasRealDate) return whenText
+  if (!info.date) return info.short
+  // Full date for the club card: "Thu, Dec 3 · 8:05 AM"
+  const day = info.dayDiff === 0 ? 'Today' : info.dayDiff === 1 ? 'Tomorrow'
+    : info.date.toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
+  const time = info.short.includes(' · ') ? info.short.split(' · ')[1] : null
+  return time ? `${day} · ${time}` : day
+}
+
+const INITIAL_OVERRIDES = { 'spanish club': 'ES' }
+
+function clubInitials(name) {
+  const key = String(name || '').trim().toLowerCase()
+  if (INITIAL_OVERRIDES[key]) return INITIAL_OVERRIDES[key]
+  const words = String(name || '').split(/\s+/).filter(w => /^[A-Za-z]/.test(w) && !/^(of|the|and|for)$/i.test(w))
+  return words.slice(0, 3).map(w => w[0].toUpperCase()).join('') || '?'
 }
 
 export function ClubCard({ club, onToggleTask, onDeleteMeeting, settings }) {
-  const pendingCount = club.club_tasks?.filter(t => !t.done).length ?? 0
-  const meeting = club.next_meeting ? meetingDateInfo(club.next_meeting, settings) : null
+  const openTasks = (club.club_tasks || []).filter(t => !t.done).sort(compareTaskDates)
+  const meeting = club.next_meeting ? meetingLabel(club.next_meeting, settings) : null
 
   return (
-    <div style={{
-      background: 'var(--card)', border: '1px solid var(--border)',
-      borderRadius: 22, padding: 20, boxShadow: '0 1px 2px rgba(40,36,28,0.05)',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, lineHeight: 1.2, color: 'var(--text)' }}>
-          {club.name}
+    <section aria-label={club.name} className="g" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Avatar text={clubInitials(club.name)} size={44} fontSize={14} />
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+          <span style={{ fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text)' }}>{club.name}</span>
+          {club.role && <span style={{ fontSize: 14, color: 'var(--muted)' }}>{club.role}</span>}
         </div>
-        {pendingCount > 0 && (
-          <div style={{
-            flexShrink: 0, marginTop: 2,
-            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
-            background: 'var(--accentSoft)', color: 'var(--accentText)',
-          }}>
-            {pendingCount}
-          </div>
-        )}
       </div>
 
-      <div style={{
-        display: 'inline-block', marginTop: 7,
-        fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
-        background: 'var(--cardAlt)', color: 'var(--muted)',
-        border: '1px solid var(--border)',
-      }}>
-        {club.role}
-      </div>
-
-      {club.next_meeting && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 11, marginTop: 14,
-          background: 'var(--accentSoft)', borderRadius: 13, padding: '11px 13px',
-          color: 'var(--accentText)',
-        }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ flexShrink: 0 }}>
-            <rect x="3.5" y="5" width="17" height="16" rx="2.5"/>
-            <path d="M3.5 9.5h17M8 3v4M16 3v4"/>
-          </svg>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', opacity: 0.75 }}>
-              Next meeting
-            </div>
-            <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 1, color: 'var(--text)' }}>
-              {meeting.label}
-            </div>
-          </div>
-          <button
-            onClick={(e) => { e.stopPropagation(); onDeleteMeeting(club.id) }}
-            aria-label="Remove meeting"
-            style={{
-              flexShrink: 0, width: 22, height: 22, borderRadius: 6, padding: 0,
-              background: 'var(--card)', border: '1px solid var(--border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--accentText)', cursor: 'pointer',
-            }}
-          >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6L6 18"/>
-            </svg>
-          </button>
+      {/* Inner block: 28 card radius minus 16 padding = 12 */}
+      <div className="c" style={{ borderRadius: 12, padding: '0 14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, borderBottom: '.5px solid var(--hair)' }}>
+          <span style={{ flex: 1, fontSize: 15, color: 'var(--muted)' }}>Next meeting</span>
+          <span style={{ fontSize: 15, fontWeight: meeting ? 600 : 400, color: meeting ? 'var(--accentText)' : 'var(--muted)', textAlign: 'right' }}>
+            {meeting || 'Not scheduled'}
+          </span>
+          {meeting && (
+            <button
+              onClick={(e) => { e.stopPropagation(); triggerHaptic(); onDeleteMeeting(club.id) }}
+              aria-label={`Mark ${club.name} meeting done`}
+              title="Mark meeting done"
+              style={{ width: 28, height: 28, marginRight: -6, borderRadius: 14, border: 0, padding: 0, background: 'transparent', color: 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}
+            >
+              <Icon name="close" size={14} stroke={2.2} />
+            </button>
+          )}
         </div>
-      )}
-
-      {club.club_tasks?.filter(t => !t.done).length > 0 && (
-        <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {club.club_tasks.filter(t => !t.done).sort(compareTaskDates).map(task => {
-            const dateInfo = getTaskDateInfo(task)
-            return (
-              <div
-                key={task.id}
-                onClick={(e) => { e.stopPropagation(); onToggleTask(task.id, task.done) }}
-                style={{ display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer' }}
-              >
-                <div style={{
-                  width: 17, height: 17, borderRadius: 5, flexShrink: 0,
-                  border: task.done ? 'none' : '1.6px solid var(--borderStrong)',
-                  background: task.done ? 'var(--accent)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'background 0.15s',
-                }}>
-                  {task.done && (
-                    <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 6l3 3 5-5"/>
-                    </svg>
-                  )}
-                </div>
-                <span style={{
-                  flex: 1, minWidth: 0,
-                  fontSize: 13.5,
-                  color: task.done ? 'var(--faint)' : 'var(--text)',
-                  textDecoration: task.done ? 'line-through' : 'none',
-                  transition: 'color 0.15s',
-                }}>
-                  {task.task_text}
-                </span>
-                {dateInfo.hasRealDate && (
-                  <span style={{ fontSize: 11.5, color: dateInfo.isPast ? OVERDUE_COLOR : 'var(--muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                    {dateInfo.label}
-                  </span>
+        {openTasks.map((task, i) => {
+          const date = shortDateLabel(task)
+          const toggle = () => { triggerHaptic(); onToggleTask(task.id, task.done) }
+          return (
+            <div
+              key={task.id}
+              onClick={toggle}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 0', borderBottom: i < openTasks.length - 1 ? '.5px solid var(--hair)' : 0, cursor: 'pointer' }}
+            >
+              <RingCheck checked={task.done} onChange={toggle} label={`Complete ${task.task_text}`} size={22} />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <span style={{ fontSize: 16, color: 'var(--text)' }}>{task.task_text}</span>
+                {date.hasRealDate && (
+                  <span style={{ fontSize: 13, color: date.isPast ? 'var(--danger)' : 'var(--muted)' }}>{date.isPast ? `Overdue · ${date.short}` : `Due ${date.short}`}</span>
                 )}
               </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
+            </div>
+          )
+        })}
+        {openTasks.length === 0 && (
+          <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', fontSize: 15, color: 'var(--muted)' }}>No open tasks</div>
+        )}
+      </div>
+    </section>
   )
 }

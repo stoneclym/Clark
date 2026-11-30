@@ -24,15 +24,15 @@ const DEFAULT_PERIODS = [
 
 const inputStyle = {
   width: '100%', padding: '12px 14px', fontSize: 14, fontFamily: 'inherit',
-  background: 'var(--card)', border: '1px solid var(--borderStrong)', borderRadius: 12,
+  background: 'var(--card)', border: '1px solid var(--borderStrong)', borderRadius: 999,
   color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
 }
 
 const btnPrimary = {
   width: '100%', background: 'var(--accent)', color: '#fff',
   fontSize: 15, fontWeight: 600, textAlign: 'center',
-  padding: 15, borderRadius: 14, cursor: 'pointer',
-  boxShadow: '0 4px 12px rgba(86,141,179,0.3)', border: 'none',
+  padding: 15, borderRadius: 999, cursor: 'pointer',
+  boxShadow: '0 4px 12px var(--accentShadow)', border: 'none',
   fontFamily: 'inherit',
 }
 
@@ -124,14 +124,14 @@ export default function SetupScreen({ onComplete }) {
       <div style={{ padding: '36px 22px 48px' }}>
         {/* Header */}
         <div style={{
-          fontFamily: "'Source Serif 4', Georgia, serif",
+          fontFamily: 'var(--font-head)',
           fontSize: 12, letterSpacing: '0.16em', textTransform: 'uppercase',
           color: 'var(--accentText)', fontWeight: 600,
         }}>
           Step {step + 1} of {STEP_META.length}
         </div>
         <div style={{
-          fontFamily: "'Source Serif 4', Georgia, serif",
+          fontFamily: 'var(--font-head)',
           fontSize: 28, fontWeight: 600, lineHeight: 1.1, marginTop: 8,
           letterSpacing: '-0.015em', color: 'var(--text)',
           whiteSpace: 'pre-line',
@@ -270,7 +270,7 @@ function StepFaceId({ done, loading, error, onRegister, onNext, onEnterNow }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{
-        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 20,
+        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 28,
         padding: '28px 22px', display: 'flex', flexDirection: 'column', alignItems: 'center',
         textAlign: 'center', boxShadow: '0 1px 2px rgba(40,36,28,0.05)',
       }}>
@@ -284,7 +284,7 @@ function StepFaceId({ done, loading, error, onRegister, onNext, onEnterNow }) {
                 <path d="M20 6L9 17l-5-5"/>
               </svg>
             </div>
-            <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, marginTop: 14, color: 'var(--text)' }}>
+            <div style={{ fontFamily: 'var(--font-head)', fontSize: 18, fontWeight: 600, marginTop: 14, color: 'var(--text)' }}>
               Face ID registered
             </div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 6, lineHeight: 1.5 }}>
@@ -298,14 +298,14 @@ function StepFaceId({ done, loading, error, onRegister, onNext, onEnterNow }) {
               <path d="M18 20v3M30 20v3M24 19v6l-2.4 1.6"/>
               <path d="M18 30.5c1.8 1.8 4 2.6 6 2.6s4.2-.8 6-2.6"/>
             </svg>
-            <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, marginTop: 14, color: 'var(--text)' }}>
+            <div style={{ fontFamily: 'var(--font-head)', fontSize: 18, fontWeight: 600, marginTop: 14, color: 'var(--text)' }}>
               Set up Face ID
             </div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 6, lineHeight: 1.5 }}>
               No usernames, no passwords. Just you, every time you open Clark.
             </div>
             {error && (
-              <div style={{ marginTop: 10, fontSize: 12.5, color: '#C0392B', background: 'rgba(192,57,43,0.08)', padding: '8px 12px', borderRadius: 8, width: '100%', textAlign: 'left' }}>
+              <div style={{ marginTop: 10, fontSize: 12.5, color: 'var(--danger)', background: 'var(--dangerSoft)', padding: '8px 12px', borderRadius: 8, width: '100%', textAlign: 'left' }}>
                 {error}
               </div>
             )}
@@ -364,12 +364,12 @@ function StepFirstDay({ firstDay, setFirstDay, firstDayType, setFirstDayType, on
               key={t}
               onClick={() => setFirstDayType(t)}
               style={{
-                flex: 1, padding: '13px 0', borderRadius: 12, fontSize: 16, fontWeight: 700,
+                flex: 1, padding: '13px 0', borderRadius: 999, fontSize: 16, fontWeight: 700,
                 fontFamily: 'inherit', cursor: 'pointer', transition: 'all 0.15s',
                 background: firstDayType === t ? 'var(--accent)' : 'var(--card)',
                 color: firstDayType === t ? '#fff' : 'var(--muted)',
                 border: firstDayType === t ? 'none' : '1px solid var(--borderStrong)',
-                boxShadow: firstDayType === t ? '0 4px 12px rgba(86,141,179,0.3)' : 'none',
+                boxShadow: firstDayType === t ? '0 4px 12px var(--accentShadow)' : 'none',
               }}
             >
               {t}-day
@@ -402,7 +402,7 @@ function StepNoSchool({ dates, input, setInput, onAdd, onRemove, onNext }) {
           <button
             onClick={onAdd}
             style={{
-              padding: '12px 18px', borderRadius: 12, fontFamily: 'inherit',
+              padding: '12px 18px', borderRadius: 999, fontFamily: 'inherit',
               background: 'var(--accent)', color: '#fff', fontSize: 14, fontWeight: 600,
               border: 'none', cursor: 'pointer',
             }}
@@ -553,7 +553,7 @@ function StepMicrosoft({ saving, error, onFinish }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{
-        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 20,
+        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 28,
         padding: '28px 22px', display: 'flex', flexDirection: 'column', alignItems: 'center',
         textAlign: 'center', boxShadow: '0 1px 2px rgba(40,36,28,0.05)',
       }}>
@@ -563,7 +563,7 @@ function StepMicrosoft({ saving, error, onFinish }) {
           <path d="M8 14l16 12L40 14" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
           <rect x="8" y="14" width="32" height="20" rx="2" stroke="#fff" strokeWidth="2" fill="none"/>
         </svg>
-        <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 18, fontWeight: 600, marginTop: 14, color: 'var(--text)' }}>
+        <div style={{ fontFamily: 'var(--font-head)', fontSize: 18, fontWeight: 600, marginTop: 14, color: 'var(--text)' }}>
           Connect Outlook
         </div>
         <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 6, lineHeight: 1.55, maxWidth: 280 }}>
@@ -575,7 +575,7 @@ function StepMicrosoft({ saving, error, onFinish }) {
       </div>
 
       {error && (
-        <div style={{ fontSize: 13, color: '#C0392B', background: 'rgba(192,57,43,0.08)', padding: '10px 14px', borderRadius: 10 }}>
+        <div style={{ fontSize: 13, color: 'var(--danger)', background: 'var(--dangerSoft)', padding: '10px 14px', borderRadius: 10 }}>
           {error}
         </div>
       )}

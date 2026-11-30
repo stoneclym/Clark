@@ -6,7 +6,7 @@ import { SPACE } from './lib/spacing.js'
 
 function Label({ children }) {
   return (
-    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--faint)' }}>
+    <div style={{ fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text)' }}>
       {children}
     </div>
   )
@@ -43,17 +43,17 @@ export default function DesktopScheduleCard({ expanded, onToggleExpand, overlayH
   const condensed = briefingText.split(/(?<=[.!?])\s+/)[0]
 
   return (
-    <div style={{ position: 'relative', background: 'var(--card)', border: 'var(--card-border)', borderRadius: 22, boxShadow: 'var(--card-shadow)', boxSizing: 'border-box' }}>
-      <div style={{ padding: 20 }}>
-        <div style={{ background: 'var(--cardAlt)', border: '1px solid var(--border)', borderRadius: 14, padding: '14px 16px' }}>
+    <div className="g" style={{ position: 'relative', borderRadius: 28, boxSizing: 'border-box' }}>
+      <div style={{ padding: 16 }}>
+        <div className="c" style={{ borderRadius: 12, padding: '14px 16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 12, background: 'var(--accentSoft)', color: 'var(--accentText)', flexShrink: 0 }}>
               <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.06em' }}>DAY</span>
-              <span style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 19, fontWeight: 600, lineHeight: 1 }}>{dayType || '—'}</span>
+              <span style={{ fontFamily: 'var(--font-head)', fontSize: 19, fontWeight: 600, lineHeight: 1 }}>{dayType || '—'}</span>
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 10.5, color: 'var(--faint)', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{periodDisplay.label}</div>
-              <div style={{ fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 16, fontWeight: 500, marginTop: 2, color: 'var(--text)' }}>{periodDisplay.name}</div>
+              <div style={{ fontFamily: 'var(--font-head)', fontSize: 16, fontWeight: 500, marginTop: 2, color: 'var(--text)' }}>{periodDisplay.name}</div>
             </div>
             {periodDisplay.time && (
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -90,12 +90,12 @@ export default function DesktopScheduleCard({ expanded, onToggleExpand, overlayH
         position: 'absolute', top: '100%', left: 0, right: 0, marginTop: SPACE.card, zIndex: 20,
         height: expanded ? overlayHeight : 0, overflow: 'hidden',
         transition: 'height 0.28s ease',
-        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 22,
+        background: 'var(--surface-2)', WebkitBackdropFilter: 'blur(24px)', backdropFilter: 'blur(24px)', border: 'none', borderRadius: 28,
         boxShadow: expanded ? '0 18px 44px rgba(20,18,14,0.28)' : 'none',
         boxSizing: 'border-box',
       }}>
         <div style={{ padding: 20, height: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
-          <p style={{ margin: 0, fontFamily: "'Source Serif 4', Georgia, serif", fontSize: 15.5, fontWeight: 480, lineHeight: 1.62, color: 'var(--text)', letterSpacing: '-0.003em' }}>
+          <p style={{ margin: 0, fontSize: 17, lineHeight: '24px', color: 'var(--text)', whiteSpace: 'pre-line' }}>
             {briefingText}
           </p>
         </div>
