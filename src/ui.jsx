@@ -71,12 +71,12 @@ export function PageHeader({ title, eyebrow, right, left }) {
   const desktop = useContext(DesktopContext)
   if (eyebrow === undefined) eyebrow = desktop ? null : todayLong()
   return (
-    <header style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 24px) 20px 0', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+    <header style={{ padding: desktop ? '10px 20px 0' : 'calc(env(safe-area-inset-top, 0px) + 24px) 20px 0', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, minWidth: 0 }}>
         {left}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
           {eyebrow && <span style={{ fontSize: 15, color: 'var(--muted)' }}>{eyebrow}</span>}
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 34, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.05, color: 'var(--text)' }}>{title}</h1>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: desktop ? 30 : 34, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.05, color: 'var(--text)' }}>{title}</h1>
         </div>
       </div>
       {right && <div style={{ flexShrink: 0, display: 'flex', gap: 8, alignItems: 'center' }}>{right}</div>}

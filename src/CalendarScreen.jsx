@@ -153,7 +153,7 @@ function MonthBoard({ weeks, isoFor, monthData, today, selectedISO, onSelect, la
       <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--muted)', padding: '0 0 6px' }}>
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => <span key={d} style={{ padding: '0 10px' }}>{d}</span>)}
       </div>
-      <div role="grid" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridAutoRows: 'minmax(104px, auto)', gap: 4 }}>
+      <div role="grid" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridAutoRows: 'minmax(clamp(64px, calc((100vh - 300px) / 6), 104px), auto)', gap: 4 }}>
         {weeks.flat().map((day, i) => {
           if (day == null) return <span key={i} style={{ borderRadius: 14, background: 'var(--track)', opacity: 0.45 }} />
           const iso = isoFor(day)

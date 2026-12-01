@@ -23,9 +23,9 @@ const NAV = [
   { id: 'inbox', label: 'Inbox', icon: 'mail' },
   { id: 'clubs', label: 'Clubs', icon: 'clubs' },
 ]
-const NAV_ROW = 44
-const NAV_GAP = 4
-const SIDEBAR_W = 248
+const NAV_ROW = 40
+const NAV_GAP = 2
+const SIDEBAR_W = 232
 
 // ─── Sidebar ─────────────────────────────────────────────────────
 function NavItem({ item, on, onClick, badge }) {
@@ -34,7 +34,7 @@ function NavItem({ item, on, onClick, badge }) {
       onClick={onClick}
       aria-current={on ? 'page' : undefined}
       style={{
-        position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: NAV_ROW,
+        position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: NAV_ROW, flexShrink: 0,
         padding: '0 14px', border: 0, borderRadius: NAV_ROW / 2, background: 'transparent', cursor: 'pointer',
         color: on ? 'var(--accentText)' : 'var(--text)', fontSize: 15, fontWeight: on ? 600 : 500, textAlign: 'left',
         transition: 'color 240ms ease',
@@ -58,29 +58,29 @@ function Sidebar({ page, onNavigate, onAsk, onLock, unread }) {
       className="g"
       style={{
         position: 'sticky', top: 16, alignSelf: 'flex-start', width: SIDEBAR_W, flexShrink: 0,
-        height: 'calc(100vh - 32px)', borderRadius: 28, padding: '22px 12px 14px',
-        display: 'flex', flexDirection: 'column', gap: 18, overflowY: 'auto',
+        height: 'calc(100vh - 32px)', borderRadius: 28, padding: '18px 10px 12px',
+        display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto',
       }}
     >
       <button
         onClick={() => { triggerHaptic(); window.location.reload() }}
         aria-label="Refresh Clark"
-        style={{ border: 0, background: 'transparent', textAlign: 'left', padding: '0 14px', cursor: 'pointer', color: 'var(--text)' }}
+        style={{ border: 0, background: 'transparent', textAlign: 'left', padding: '0 14px', cursor: 'pointer', color: 'var(--text)', flexShrink: 0 }}
       >
-        <div style={{ fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>Clark</div>
+        <div style={{ fontFamily: 'var(--font-head)', fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>Clark</div>
         <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>{todayLong()}</div>
       </button>
 
       <button
         className="press"
         onClick={() => { triggerHaptic(); onAsk() }}
-        style={{ display: 'flex', alignItems: 'center', gap: 10, height: 44, margin: '0 2px', padding: '0 16px', border: 0, borderRadius: 22, background: 'var(--accent)', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px -10px var(--accentShadow)' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42, minHeight: 42, flexShrink: 0, margin: '0 2px', padding: '0 16px', border: 0, borderRadius: 21, background: 'var(--accent)', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px -10px var(--accentShadow)' }}
       >
         <Icon name="chat" size={19} stroke={1.9} />
         Ask Clark
       </button>
 
-      <nav aria-label="Sections" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: NAV_GAP }}>
+      <nav aria-label="Sections" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: NAV_GAP, flexShrink: 0 }}>
         {index >= 0 && (
           <span
             aria-hidden="true"
@@ -100,13 +100,13 @@ function Sidebar({ page, onNavigate, onAsk, onLock, unread }) {
         ))}
       </nav>
 
-      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', padding: '0 14px 4px' }}>Apps</div>
         {QUICK_LINKS.map(ql => (
           <button
             key={ql.id}
             onClick={() => { triggerHaptic(); openApp(ql.deepLink, ql.webUrl) }}
-            style={{ display: 'flex', alignItems: 'center', gap: 12, height: 40, padding: '0 10px', border: 0, borderRadius: 20, background: 'transparent', cursor: 'pointer', color: 'var(--text)', fontSize: 14, textAlign: 'left' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, height: 36, flexShrink: 0, padding: '0 10px', border: 0, borderRadius: 18, background: 'transparent', cursor: 'pointer', color: 'var(--text)', fontSize: 14, textAlign: 'left' }}
           >
             <span className="c" style={{ width: 28, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accentText)', flex: 'none' }}>
               <Icon name={ql.icon || 'apps'} size={15} />
@@ -114,8 +114,8 @@ function Sidebar({ page, onNavigate, onAsk, onLock, unread }) {
             {ql.label}
           </button>
         ))}
-        <div style={{ height: 0.5, background: 'var(--hair)', margin: '8px 12px' }} />
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ height: 0.5, background: 'var(--hair)', margin: '6px 12px', flexShrink: 0 }} />
+        <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
           <button
             onClick={() => { triggerHaptic(); onNavigate('settings') }}
             aria-current={page === 'settings' ? 'page' : undefined}
@@ -152,49 +152,49 @@ function TodayPage({ tasks, refetch, onNavigate, onOpenEmail }) {
         title="Hello, Greyson"
         eyebrow={dayType ? <span style={{ fontWeight: 600, color: 'var(--accentText)' }}>{dayType} Day</span> : null}
       />
-      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <section aria-label="Summary" className="g" style={{ borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--drawerBg)', boxShadow: 'var(--drawerShadow)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', boxShadow: '0 0 0 3px var(--accentSoft)', flex: 'none' }} />
-            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
-              {period.title}{period.detail && <span style={{ fontWeight: 400, color: 'var(--muted)' }}> · {period.detail}</span>}
-            </span>
-            {summaryTime && <span style={{ fontSize: 13, color: 'var(--muted)' }}>Summary · {summaryTime}</span>}
-            <IconButton
-              icon="refresh" label={generating ? 'Refreshing summary' : 'Refresh summary'} size={36} iconSize={15}
-              onClick={() => { triggerHaptic(); generate() }}
-              disabled={generating}
-              style={{ marginLeft: 4, opacity: generating ? 0.6 : 1 }}
-            />
-          </div>
-          <p style={{ margin: 0, fontSize: 17, lineHeight: '26px', color: 'var(--text)', whiteSpace: 'pre-line' }}>
-            {briefing?.content || 'Refresh and Clark will write you a summary of your day.'}
-          </p>
-          {highlight.length > 0 && (
-            <div className="c" style={{ borderRadius: 16, padding: '2px 16px' }}>
-              {highlight.map((m, i) => (
-                <button
-                  key={m.id}
-                  onClick={() => { triggerHaptic(); onOpenEmail(m.id) }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 56, padding: '8px 0', border: 0, borderBottom: i < highlight.length - 1 ? '.5px solid var(--hair)' : 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
-                >
-                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.subject || '(no subject)'}</span>
-                    <span style={{ fontSize: 13, color: 'var(--muted)' }}>{m.from_name} · {emailTime(m.received_at)}</span>
-                  </span>
-                  <Icon name="chevRight" size={16} stroke={2} style={{ color: 'var(--muted)', flexShrink: 0 }} />
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
-          <NextUpTile tasks={tasks} onOpen={() => onNavigate('calendar')} />
-          <GradesTile onOpen={() => onNavigate('grades')} />
-        </div>
-
+      <div style={{ padding: '20px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <BrainDumpCard onParsed={refetch} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(240px, 1fr)', gap: 16, alignItems: 'start' }}>
+          <section aria-label="Summary" className="g" style={{ borderRadius: 28, padding: 18, display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, background: 'var(--drawerBg)', boxShadow: 'var(--drawerShadow)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', boxShadow: '0 0 0 3px var(--accentSoft)', flex: 'none' }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
+                {period.title}{period.detail && <span style={{ fontWeight: 400, color: 'var(--muted)' }}> · {period.detail}</span>}
+              </span>
+              {summaryTime && <span style={{ fontSize: 13, color: 'var(--muted)' }}>Summary · {summaryTime}</span>}
+              <IconButton
+                icon="refresh" label={generating ? 'Refreshing summary' : 'Refresh summary'} size={36} iconSize={15}
+                onClick={() => { triggerHaptic(); generate() }}
+                disabled={generating}
+                style={{ marginLeft: 4, opacity: generating ? 0.6 : 1 }}
+              />
+            </div>
+            <p style={{ margin: 0, fontSize: 16, lineHeight: '24px', color: 'var(--text)', whiteSpace: 'pre-line' }}>
+              {briefing?.content || 'Refresh and Clark will write you a summary of your day.'}
+            </p>
+            {highlight.length > 0 && (
+              <div className="c" style={{ borderRadius: 16, padding: '2px 16px' }}>
+                {highlight.map((m, i) => (
+                  <button
+                    key={m.id}
+                    onClick={() => { triggerHaptic(); onOpenEmail(m.id) }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 56, padding: '8px 0', border: 0, borderBottom: i < highlight.length - 1 ? '.5px solid var(--hair)' : 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
+                  >
+                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.subject || '(no subject)'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>{m.from_name} · {emailTime(m.received_at)}</span>
+                    </span>
+                    <Icon name="chevRight" size={16} stroke={2} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <NextUpTile tasks={tasks} onOpen={() => onNavigate('calendar')} />
+            <GradesTile onOpen={() => onNavigate('grades')} />
+          </div>
+        </div>
       </div>
     </>
   )
