@@ -3,7 +3,7 @@ import { useSchedule } from './hooks/useSchedule.js'
 import { computeDeadline } from '../supabase/functions/_shared/deadlineEngine.js'
 import { compareTaskDates, shortDateLabel } from './lib/taskDates.js'
 import { triggerHaptic } from './lib/haptics.js'
-import { PageHeader, Avatar, RingCheck, Icon } from './ui.jsx'
+import { PageHeader, RingCheck, Icon } from './ui.jsx'
 
 export default function ClubsScreen() {
   const { clubs, loading, toggleClubTask, deleteMeeting } = useClubs()
@@ -41,23 +41,13 @@ function meetingLabel(whenText, settings) {
   return time ? `${day} · ${time}` : day
 }
 
-const INITIAL_OVERRIDES = { 'spanish club': 'ES' }
-
-function clubInitials(name) {
-  const key = String(name || '').trim().toLowerCase()
-  if (INITIAL_OVERRIDES[key]) return INITIAL_OVERRIDES[key]
-  const words = String(name || '').split(/\s+/).filter(w => /^[A-Za-z]/.test(w) && !/^(of|the|and|for)$/i.test(w))
-  return words.slice(0, 3).map(w => w[0].toUpperCase()).join('') || '?'
-}
-
 export function ClubCard({ club, onToggleTask, onDeleteMeeting, settings }) {
   const openTasks = (club.club_tasks || []).filter(t => !t.done).sort(compareTaskDates)
   const meeting = club.next_meeting ? meetingLabel(club.next_meeting, settings) : null
 
   return (
     <section aria-label={club.name} className="g" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Avatar text={clubInitials(club.name)} size={44} fontSize={14} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '2px 4px 0' }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
           <span style={{ fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text)' }}>{club.name}</span>
           {club.role && <span style={{ fontSize: 14, color: 'var(--muted)' }}>{club.role}</span>}

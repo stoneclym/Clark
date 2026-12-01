@@ -275,11 +275,17 @@ export default function App() {
           >
             <AskScreen onBack={closeAsk} />
           </Sheet>
+          {/* Full-page screens get their own full-height layer so their
+              internal scroll has a definite height to scroll within. */}
           {screen === 'settings' && (
-            <SettingsScreen onBack={() => setScreen(previousScreen)} />
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}>
+              <SettingsScreen onBack={() => setScreen(previousScreen)} />
+            </div>
           )}
           {screen === 'setup' && (
-            <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}>
+              <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
+            </div>
           )}
         </div>
       </ErrorBoundary>

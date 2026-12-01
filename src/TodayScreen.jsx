@@ -668,6 +668,17 @@ export default function TodayScreen({ filter, onFilter, onOpenCalendar, onOpenIn
         </div>
       </div>
 
+      {/* Content scrolling up fades into the background before it reaches
+          the drawer, rather than showing through/around its corners. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute', left: 0, right: 0, top: 0, zIndex: 6, pointerEvents: 'none',
+          height: `calc(${DRAWER_TOP} + ${DRAWER_CLOSED} + 36px)`,
+          background: 'linear-gradient(to bottom, var(--bg) 0, var(--bg) calc(100% - 52px), transparent 100%)',
+        }}
+      />
+
       {drawerOpen && (
         <button
           aria-label="Close summary"

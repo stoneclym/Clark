@@ -24,8 +24,10 @@ export const QUICK_LINKS = [
     id: 'gchat',
     label: 'Google Chat',
     icon: 'gchat',
-    deepLink: 'googlechat://',
-    webUrl: 'https://chat.google.com',
+    // No custom URL scheme — iOS rejects googlechat:// as an invalid
+    // address. The web address opens Chat (in the app where iOS supports it).
+    deepLink: null,
+    webUrl: 'https://chat.google.com/',
   },
 ]
 

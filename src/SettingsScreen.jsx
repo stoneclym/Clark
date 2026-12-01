@@ -92,7 +92,16 @@ function relativeTimestamp(value) {
   return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-function ArchiveSection({ title, items, loading, expanded, onToggle, renderItem, emptyText }) {
+const ARCHIVE_PAGE = 50
+
+function archiveQuery(kind, from) {
+  const to = from + ARCHIVE_PAGE - 1
+  if (kind === 'tasks') return supabase.from('tasks').select('*', { count: 'exact' }).eq('done', true).order('created_at', { ascending: false }).range(from, to)
+  if (kind === 'meetings') return supabase.from('completed_meetings').select('*', { count: 'exact' }).order('completed_at', { ascending: false }).range(from, to)
+  return supabase.from('club_tasks').select('*, clubs(name)', { count: 'exact' }).eq('done', true).order('created_at', { ascending: false }).range(from, to)
+}
+
+function ArchiveSection({ title, items, total, loading, expanded, onToggle, renderItem, emptyText, onLoadMore, loadingMore }) {
   const contentRef = useRef(null)
   const [maxHeight, setMaxHeight] = useState(0)
 
@@ -109,7 +118,7 @@ function ArchiveSection({ title, items, loading, expanded, onToggle, renderItem,
         style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 56, padding: '0 18px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--text)' }}
       >
         <span style={{ flex: 1, textAlign: 'left', fontSize: 17 }}>{title}</span>
-        {items.length > 0 && <span style={{ fontSize: 15, color: 'var(--muted)' }}>{items.length}</span>}
+        {(total || items.length) > 0 && <span style={{ fontSize: 15, color: 'var(--muted)' }}>{total || items.length}</span>}
         <Icon name="chevDown" size={16} stroke={2} style={{ color: 'var(--muted)', transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
       </button>
       <div style={{ overflow: 'hidden', maxHeight, opacity: expanded ? 1 : 0, transition: 'max-height 0.28s ease, opacity 0.22s ease' }}>
@@ -119,7 +128,18 @@ function ArchiveSection({ title, items, loading, expanded, onToggle, renderItem,
           ) : items.length === 0 ? (
             <div style={{ fontSize: 15, color: 'var(--muted)', padding: '16px 18px' }}>{emptyText}</div>
           ) : (
-            items.map((item, i) => renderItem(item, i))
+            <>
+              {items.map((item, i) => renderItem(item, i))}
+              {total > items.length && (
+                <button
+                  onClick={() => { triggerHaptic(); onLoadMore() }}
+                  disabled={loadingMore}
+                  style={{ display: 'block', width: '100%', minHeight: 52, border: 0, borderTop: '.5px solid var(--hair)', background: 'transparent', color: 'var(--accentText)', fontSize: 15, fontWeight: 600, cursor: loadingMore ? 'default' : 'pointer', fontFamily: 'inherit' }}
+                >
+                  {loadingMore ? 'Loading…' : `Show ${Math.min(ARCHIVE_PAGE, total - items.length)} more · ${total - items.length} older`}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -254,16 +274,36 @@ export default function SettingsScreen({ onBack }) {
   useEffect(() => {
     loadMsAccount()
     Promise.all([
-      supabase.from('tasks').select('*').eq('done', true).order('created_at', { ascending: false }).limit(50),
-      supabase.from('completed_meetings').select('*').order('completed_at', { ascending: false }).limit(50),
-      supabase.from('club_tasks').select('*, clubs(name)').eq('done', true).order('created_at', { ascending: false }).limit(50),
+      archiveQuery('tasks', 0),
+      archiveQuery('meetings', 0),
+      archiveQuery('clubTasks', 0),
     ]).then(([tasksRes, meetingsRes, clubTasksRes]) => {
       if (tasksRes.data) setCompletedTasks(tasksRes.data)
       if (meetingsRes.data) setCompletedMeetings(meetingsRes.data)
       if (clubTasksRes.data) setCompletedClubTasks(clubTasksRes.data)
+      setTotals({ tasks: tasksRes.count ?? 0, meetings: meetingsRes.count ?? 0, clubTasks: clubTasksRes.count ?? 0 })
       setLoading(false)
     })
   }, [])
+
+  // Everything completed stays in Supabase; the archive pages through it
+  // ARCHIVE_PAGE rows at a time.
+  const [totals, setTotals] = useState({ tasks: 0, meetings: 0, clubTasks: 0 })
+  const [loadingMore, setLoadingMore] = useState(null)
+  const archiveLists = {
+    tasks: [completedTasks, setCompletedTasks],
+    meetings: [completedMeetings, setCompletedMeetings],
+    clubTasks: [completedClubTasks, setCompletedClubTasks],
+  }
+  const loadMore = async (kind) => {
+    const [list, setList] = archiveLists[kind]
+    setLoadingMore(kind)
+    const { data, count } = await archiveQuery(kind, list.length)
+    if (data) setList(prev => [...prev, ...data.filter(r => !prev.some(p => p.id === r.id))])
+    if (count != null) setTotals(t => ({ ...t, [kind]: count }))
+    setLoadingMore(null)
+  }
+  const dropFromTotal = (kind) => setTotals(t => ({ ...t, [kind]: Math.max(0, t[kind] - 1) }))
 
   const connectOutlook = () => {
     setOutlookConnecting(true)
@@ -308,16 +348,19 @@ export default function SettingsScreen({ onBack }) {
   }
 
   const restoreTask = async (id) => {
+    dropFromTotal('tasks')
     setCompletedTasks(prev => prev.filter(t => t.id !== id))
     await supabase.from('tasks').update({ done: false }).eq('id', id)
   }
 
   const deleteTask = async (id) => {
+    dropFromTotal('tasks')
     setCompletedTasks(prev => prev.filter(t => t.id !== id))
     await supabase.from('tasks').delete().eq('id', id)
   }
 
   const restoreMeeting = async (meeting) => {
+    dropFromTotal('meetings')
     setCompletedMeetings(prev => prev.filter(m => m.id !== meeting.id))
     if (meeting.club_id) {
       await supabase.from('clubs').update({ next_meeting: meeting.when_text }).eq('id', meeting.club_id)
@@ -326,16 +369,19 @@ export default function SettingsScreen({ onBack }) {
   }
 
   const deleteMeetingArchiveRow = async (id) => {
+    dropFromTotal('meetings')
     setCompletedMeetings(prev => prev.filter(m => m.id !== id))
     await supabase.from('completed_meetings').delete().eq('id', id)
   }
 
   const restoreClubTask = async (id) => {
+    dropFromTotal('clubTasks')
     setCompletedClubTasks(prev => prev.filter(t => t.id !== id))
     await supabase.from('club_tasks').update({ done: false }).eq('id', id)
   }
 
   const deleteClubTask = async (id) => {
+    dropFromTotal('clubTasks')
     setCompletedClubTasks(prev => prev.filter(t => t.id !== id))
     await supabase.from('club_tasks').delete().eq('id', id)
   }
@@ -440,6 +486,9 @@ export default function SettingsScreen({ onBack }) {
         <ArchiveSection
           title="Completed tasks"
           items={completedTasks}
+          total={totals.tasks}
+          onLoadMore={() => loadMore('tasks')}
+          loadingMore={loadingMore === 'tasks'}
           loading={loading}
           expanded={expanded.tasks}
           onToggle={() => toggleSection('tasks')}
@@ -465,6 +514,9 @@ export default function SettingsScreen({ onBack }) {
         <ArchiveSection
           title="Completed meetings"
           items={completedMeetings}
+          total={totals.meetings}
+          onLoadMore={() => loadMore('meetings')}
+          loadingMore={loadingMore === 'meetings'}
           loading={loading}
           expanded={expanded.meetings}
           onToggle={() => toggleSection('meetings')}
@@ -485,6 +537,9 @@ export default function SettingsScreen({ onBack }) {
         <ArchiveSection
           title="Completed club tasks"
           items={completedClubTasks}
+          total={totals.clubTasks}
+          onLoadMore={() => loadMore('clubTasks')}
+          loadingMore={loadingMore === 'clubTasks'}
           loading={loading}
           expanded={expanded.clubTasks}
           onToggle={() => toggleSection('clubTasks')}
