@@ -4,20 +4,18 @@ import { triggerHaptic } from './lib/haptics.js'
 import { SPACE } from './lib/spacing.js'
 import { Icon } from './ui.jsx'
 
-const APP_ICONS = { outlook: 'mail', canvas: 'canvas', ic: 'campus' }
-
 function AppsRow() {
   return (
-    <div style={{ display: 'flex', gap: 12 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
       {QUICK_LINKS.map(ql => (
         <button
           key={ql.id}
           className="g press"
           onClick={() => { triggerHaptic(); openApp(ql.deepLink, ql.webUrl) }}
-          style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, border: 0, borderRadius: 28, padding: '16px 10px', cursor: 'pointer', color: 'var(--text)' }}
+          style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, border: 0, borderRadius: 28, padding: '16px 10px', cursor: 'pointer', color: 'var(--text)' }}
         >
           <span className="c" style={{ width: 40, height: 40, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accentText)' }}>
-            <Icon name={APP_ICONS[ql.id] || 'apps'} size={19} />
+            <Icon name={ql.icon || 'apps'} size={19} />
           </span>
           <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{ql.label}</span>
         </button>

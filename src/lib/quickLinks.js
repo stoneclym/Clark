@@ -2,26 +2,30 @@ export const QUICK_LINKS = [
   {
     id: 'outlook',
     label: 'Outlook',
-    iconLight: '/icons/outlook-light.png',
-    iconDark: '/icons/outlook-dark.png',
+    icon: 'mail',
     deepLink: 'ms-outlook://',
     webUrl: 'https://outlook.office.com/mail/',
   },
   {
     id: 'canvas',
     label: 'Canvas',
-    iconLight: '/icons/canvas-light.png',
-    iconDark: '/icons/canvas-dark.png',
+    icon: 'canvas',
     deepLink: 'canvas-courses://',
     webUrl: 'https://nhcs.instructure.com',
   },
   {
     id: 'ic',
     label: 'Infinite Campus',
-    iconLight: '/icons/ic-light.png',
-    iconDark: '/icons/ic-dark.png',
+    icon: 'campus',
     deepLink: 'shortcuts://run-shortcut?name=Open%20Campus%20Student',
     webUrl: 'https://650.ncsis.gov/campus/portal/students/psu650nhcs.jsp',
+  },
+  {
+    id: 'gchat',
+    label: 'Google Chat',
+    icon: 'gchat',
+    deepLink: 'googlechat://',
+    webUrl: 'https://chat.google.com',
   },
 ]
 

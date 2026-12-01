@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 /** Shared primitives for the Clark Refresh look. */
 
 const base = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
@@ -12,6 +13,7 @@ const PATHS = {
   refresh: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="3.5" /><path d="M3.5 7l8.5 6 8.5-6" /></>,
   canvas: <><circle cx="12" cy="5.5" r="2" /><circle cx="5.5" cy="17" r="2" /><circle cx="18.5" cy="17" r="2" /><path d="M11 7.3 6.6 15.2M13 7.3l4.4 7.9M7.5 17h9" /></>,
+  gchat: <><path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-4.5 3.5V17H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" /><path d="M8 9.5h8M8 13h5" /></>,
   campus: <><rect x="5" y="3" width="14" height="18" rx="3" /><path d="M9 8h6M9 12h6M9 16h4" /></>,
   lock: <><rect x="5" y="11" width="14" height="10" rx="3" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   today: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
@@ -114,18 +116,61 @@ export function AccentButton({ children, onClick, disabled, small, style, ...res
   )
 }
 
-/** Segmented control (All / Class / Club, System / Light / Dark). */
+/** Segmented control (All / Class / Club, System / Light / Dark). The
+    accent pill slides to the chosen option with the same spring and
+    landing squish as the tab bar's lens. Options keep their natural
+    widths, so the pill measures the selected button. */
 export function Segmented({ options, value, onChange, label }) {
+  const btnRefs = useRef({})
+  const groupRef = useRef(null)
+  const [pill, setPill] = useState(null) // { x, w }
+  const [ready, setReady] = useState(false)
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = btnRefs.current[value]
+      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth })
+    }
+    measure()
+    document.fonts?.ready?.then(measure)
+    // Re-measure when the control's size changes — including going from a
+    // hidden tab (display:none, zero width) to visible.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro && groupRef.current) ro.observe(groupRef.current)
+    return () => ro?.disconnect()
+  }, [value, options.join('|')])
+
+  // Skip the slide on first paint so the pill doesn't fly in from 0.
+  useEffect(() => {
+    if (!pill || ready) return
+    const id = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(id)
+  }, [pill, ready])
+
   return (
-    <div className="c" role="group" aria-label={label} style={{ display: 'flex', padding: 3, borderRadius: 18, gap: 2 }}>
+    <div ref={groupRef} className="c" role="group" aria-label={label} style={{ position: 'relative', display: 'flex', padding: 3, borderRadius: 18, gap: 2 }}>
+      {pill && (
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute', top: 3, left: 0, height: 28, width: pill.w,
+            transform: `translateX(${pill.x}px)`,
+            transition: ready ? 'transform 460ms cubic-bezier(.3, 1.35, .5, 1), width 460ms cubic-bezier(.3, 1.35, .5, 1)' : 'none',
+            pointerEvents: 'none',
+          }}
+        >
+          <span key={value} style={{ display: 'block', height: '100%', borderRadius: 14, background: 'var(--accent)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3), 0 4px 10px -4px var(--accentShadow)', animation: ready ? 'clarkLensStretch 460ms ease-out' : 'none' }} />
+        </span>
+      )}
       {options.map(opt => {
         const on = opt === value
         return (
           <button
             key={opt}
+            ref={el => { btnRefs.current[opt] = el }}
             aria-pressed={on}
             onClick={() => onChange(opt)}
-            style={{ height: 28, padding: '0 13px', border: 0, borderRadius: 14, background: on ? 'var(--accent)' : 'transparent', color: on ? '#FFFFFF' : 'var(--muted)', fontSize: 13, fontWeight: on ? 600 : 500, cursor: 'pointer', transition: 'background 160ms ease, color 160ms ease' }}
+            style={{ position: 'relative', height: 28, padding: '0 13px', border: 0, borderRadius: 14, background: !pill && on ? 'var(--accent)' : 'transparent', color: on ? '#FFFFFF' : 'var(--muted)', fontSize: 13, fontWeight: on ? 600 : 500, cursor: 'pointer', transition: 'color 240ms ease' }}
           >
             {opt}
           </button>

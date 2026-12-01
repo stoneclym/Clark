@@ -62,11 +62,7 @@ function periodSummary(dayType, currentPeriod) {
 }
 
 function AppsPopover({ onClose, onLock }) {
-  const items = [
-    { id: 'outlook', icon: 'mail' },
-    { id: 'canvas', icon: 'canvas' },
-    { id: 'ic', icon: 'campus' },
-  ].map(i => ({ ...i, link: QUICK_LINKS.find(q => q.id === i.id) })).filter(i => i.link)
+  const items = QUICK_LINKS.map(link => ({ id: link.id, icon: link.icon, link }))
 
   const row = { display: 'flex', alignItems: 'center', gap: 12, height: 50, padding: '0 10px', border: 0, borderRadius: 22, background: 'transparent', fontSize: 17, textAlign: 'left', cursor: 'pointer', color: 'var(--text)', width: '100%' }
   return (
