@@ -32,8 +32,29 @@ export const QUICK_LINKS = [
 ]
 
 function openExternal(url) {
-  const externalWindow = window.open(url, '_blank', 'noopener,noreferrer')
-  if (externalWindow) externalWindow.opener = null
+  // In the iPhone home-screen app, some sites (Google Chat) open in Clark's
+  // in-app browser, hand off to their native app, and leave that browser
+  // sitting on a blank page. Keep a handle (no 'noopener') and close it
+  // once you come back to Clark, so you land on Clark, not a white page.
+  // Everywhere else this is a normal new tab, left alone.
+  const iosHomeScreenApp = window.navigator.standalone === true
+  if (!iosHomeScreenApp) {
+    const w = window.open(url, '_blank', 'noopener,noreferrer')
+    if (w) w.opener = null
+    return
+  }
+  const externalWindow = window.open(url, '_blank')
+  if (!externalWindow) return
+  try { externalWindow.opener = null } catch { /* cross-origin */ }
+
+  let wasHidden = false
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') { wasHidden = true; return }
+    if (!wasHidden) return
+    document.removeEventListener('visibilitychange', onVisibility)
+    try { externalWindow.close() } catch { /* already gone */ }
+  }
+  document.addEventListener('visibilitychange', onVisibility)
 }
 
 export function openApp(deepLink, webUrl) {

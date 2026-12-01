@@ -50,7 +50,7 @@ const DRAG_RANGE = 300
 const DRAG_TRIGGER = 44
 
 // ─── Today drawer ────────────────────────────────────────────────
-function periodSummary(dayType, currentPeriod) {
+export function periodSummary(dayType, currentPeriod) {
   if (currentPeriod?.status === 'now') {
     return { title: currentPeriod.className || currentPeriod.period, detail: currentPeriod.remaining ? `${currentPeriod.remaining} left` : null }
   }
@@ -248,7 +248,7 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
 // ─── Widgets ─────────────────────────────────────────────────────
 const tileStyle = { height: 168, boxSizing: 'border-box', borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text)', minWidth: 0 }
 
-function NextUpTile({ tasks, onOpen }) {
+export function NextUpTile({ tasks, onOpen }) {
   const { clubs } = useClubs()
   const { settings } = useSchedule()
   const next = useMemo(() => nextUpItem({ tasks, clubs, settings }), [tasks, clubs, settings])
@@ -273,7 +273,7 @@ function NextUpTile({ tasks, onOpen }) {
   )
 }
 
-function GradesTile({ onOpen }) {
+export function GradesTile({ onOpen }) {
   const { grades } = useGrades()
   const formatted = formatGrades(grades)
   const scored = formatted.filter(g => g.value != null)
@@ -469,7 +469,7 @@ function ClassSection({ label, tasks, toggleTask, expanded, onToggle, divider })
 }
 
 // `fill` is opt-in (desktop's Tasks column); mobile never passes it.
-export function TasksCard({ tasks, toggleTask, filter, onFilter, fill }) {
+export function TasksCard({ tasks, toggleTask, filter, onFilter, fill, heading = 'Tasks' }) {
   const [expandedClasses, setExpandedClasses] = useState({})
   const toggleClass = (label) => setExpandedClasses(prev => ({ ...prev, [label]: !prev[label] }))
 
@@ -499,7 +499,7 @@ export function TasksCard({ tasks, toggleTask, filter, onFilter, fill }) {
   return (
     <section aria-label="Tasks" style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(fill ? { flex: '1 1 0%', minHeight: 0 } : null) }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 4px 0', flexShrink: 0 }}>
-        <h2 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>Tasks</h2>
+        <h2 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>{heading}</h2>
         <Segmented label="Filter tasks" options={['All', 'Class', 'Club']} value={filter} onChange={(v) => { triggerHaptic(); onFilter(v) }} />
       </div>
       <div className="g" style={{ borderRadius: 28, padding: '6px 0', ...(fill ? { display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0, overflow: 'hidden' } : null) }}>
@@ -600,7 +600,7 @@ function gradeNumber(percentage) {
   return value ? value[0] : '—'
 }
 
-function formatGrades(grades) {
+export function formatGrades(grades) {
   return FORMAL_GRADE_ORDER.map(displayName => {
     const match = grades.find(g => gradeDisplayName(g.class_name) === displayName)
     const number = match ? gradeNumber(match.percentage) : '—'

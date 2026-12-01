@@ -30,6 +30,7 @@ const PATHS = {
   faceId: <><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" /><path d="M9 10v1.5M15 10v1.5M12 9.5v3.5l-1.2.8" /><path d="M9 15.3c.9.9 2 1.3 3 1.3s2.1-.4 3-1.3" /></>,
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" /><circle cx="7.5" cy="11.5" r="1.2" /><circle cx="10.5" cy="7.5" r="1.2" /><circle cx="15.5" cy="8" r="1.2" /></>,
   check: <path d="M5 12.5l4.2 4.2L19 7" />,
+  chart: <><path d="M4 20h16" /><rect x="5.5" y="11" width="3.5" height="6" rx="1.2" /><rect x="10.25" y="6" width="3.5" height="11" rx="1.2" /><rect x="15" y="9" width="3.5" height="8" rx="1.2" /></>,
 }
 
 export function Icon({ name, size = 18, stroke = 1.8, style, ...rest }) {

@@ -5,7 +5,7 @@ import { compareTaskDates, shortDateLabel } from './lib/taskDates.js'
 import { triggerHaptic } from './lib/haptics.js'
 import { PageHeader, RingCheck, Icon } from './ui.jsx'
 
-export default function ClubsScreen() {
+export default function ClubsScreen({ columns = false }) {
   const { clubs, loading, toggleClubTask, deleteMeeting } = useClubs()
   const { settings } = useSchedule()
 
@@ -15,7 +15,9 @@ export default function ClubsScreen() {
         title="Clubs"
         right={!loading && <span style={{ fontSize: 15, color: 'var(--muted)', paddingBottom: 6 }}>{clubs.length} {clubs.length === 1 ? 'role' : 'roles'}</span>}
       />
-      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={columns
+        ? { padding: '24px 16px 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16, alignItems: 'start' }
+        : { padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
         {loading
           ? <div className="g" style={{ borderRadius: 28, padding: 18, fontSize: 15, color: 'var(--muted)' }}>Loading clubs…</div>
           : clubs.map(club => (

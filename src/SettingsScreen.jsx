@@ -35,7 +35,7 @@ function AppearanceSection() {
             <span style={{ fontSize: 17, color: 'var(--text)' }}>Theme</span>
             <span style={{ fontSize: 15, color: 'var(--muted)' }}>{prefs.theme}</span>
           </div>
-          <div role="radiogroup" aria-label="Theme color" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
+          <div role="radiogroup" aria-label="Theme color" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 12 }}>
             {THEME_NAMES.map(name => {
               const on = prefs.theme === name
               const color = name === 'Custom' ? prefs.custom : THEMES[name]
@@ -165,7 +165,7 @@ function ArchiveRow({ isFirst, label, sublabel, onRestore, onDelete }) {
   )
 }
 
-export default function SettingsScreen({ onBack }) {
+export default function SettingsScreen({ onBack, embedded = false }) {
   const [completedTasks, setCompletedTasks] = useState([])
   const [completedMeetings, setCompletedMeetings] = useState([])
   const [completedClubTasks, setCompletedClubTasks] = useState([])
@@ -389,7 +389,7 @@ export default function SettingsScreen({ onBack }) {
   return (
     <div
       ref={scrollRef}
-      onTouchStart={onSwipeTouchStart}
+      onTouchStart={embedded ? undefined : onSwipeTouchStart}
       onTouchEnd={onSwipeTouchEnd}
       style={{
         flex: 1, overflowY: 'auto', background: 'var(--bg)',
@@ -398,11 +398,11 @@ export default function SettingsScreen({ onBack }) {
       }}
     >
       <header style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 16px) 20px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <IconButton icon="back" label="Back" onClick={() => { triggerHaptic(); onBack() }} />
+        {!embedded && <IconButton icon="back" label="Back" onClick={() => { triggerHaptic(); onBack() }} />}
         <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 34, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.05, color: 'var(--text)' }}>Settings</h1>
       </header>
 
-      <div style={{ padding: '24px 16px 48px', display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 640 }}>
+      <div style={{ padding: '24px 16px 48px', display: 'flex', flexDirection: 'column', gap: 24, maxWidth: embedded ? 'none' : 640 }}>
 
         <AppearanceSection />
 

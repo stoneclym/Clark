@@ -1,69 +1,323 @@
-import { useState, useCallback } from 'react'
-import DesktopColumn1 from './DesktopColumn1.jsx'
-import DesktopColumn2 from './DesktopColumn2.jsx'
-import DesktopColumn3 from './DesktopColumn3.jsx'
-import DesktopClubs from './DesktopClubs.jsx'
-import { useAccordion } from './lib/useAccordion.js'
-import { SPACE } from './lib/spacing.js'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useTasks } from './hooks/useTasks.js'
+import { useGrades } from './hooks/useGrades.js'
+import { useEmails } from './hooks/useEmails.js'
+import { useSchedule } from './hooks/useSchedule.js'
+import { useBriefing } from './hooks/useBriefing.js'
+import { QUICK_LINKS, openApp } from './lib/quickLinks.js'
+import { triggerHaptic } from './lib/haptics.js'
+import { Icon, PageHeader, SectionTitle, IconButton, todayLong } from './ui.jsx'
+import { BrainDumpCard, TasksCard, GradesList, NextUpTile, GradesTile, periodSummary, formatGrades } from './TodayScreen.jsx'
+import { emailTime } from './inboxShared.jsx'
+import InboxSheetContent from './inboxShared.jsx'
+import CalendarScreen from './CalendarScreen.jsx'
+import ClubsScreen from './ClubsScreen.jsx'
+import SettingsScreen from './SettingsScreen.jsx'
+import AskScreen from './AskScreen.jsx'
 
-// Reasonable pre-measurement height for columns 1/3, so they never
-// briefly render at their own (uncapped) content height before column
-// 2's real height is measured on mount — see DesktopColumn2.jsx.
-const FALLBACK_COLUMN_HEIGHT = 700
+const NAV = [
+  { id: 'today', label: 'Today', icon: 'today' },
+  { id: 'tasks', label: 'Tasks', icon: 'check' },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { id: 'grades', label: 'Grades', icon: 'chart' },
+  { id: 'inbox', label: 'Inbox', icon: 'mail' },
+  { id: 'clubs', label: 'Clubs', icon: 'clubs' },
+]
+const NAV_ROW = 44
+const NAV_GAP = 4
+const SIDEBAR_W = 248
 
-/** Desktop (>=1024px) layout — one continuous scrollable page: a
-    three-column dashboard grid (the header is the first item of column
-    1's own stack, not a separate row — see DesktopColumn1) and a
-    full-width Clubs band below it. No tab bar, no sheets, no Liquid
-    Glass (flat/solid soft-shadow cards, per Batch 8) — this is a second,
-    independent layout, not a replacement for the mobile one, which
-    App.jsx renders unchanged below 1024px.
+// ─── Sidebar ─────────────────────────────────────────────────────
+function NavItem({ item, on, onClick, badge }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-current={on ? 'page' : undefined}
+      style={{
+        position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: NAV_ROW,
+        padding: '0 14px', border: 0, borderRadius: NAV_ROW / 2, background: 'transparent', cursor: 'pointer',
+        color: on ? 'var(--accentText)' : 'var(--text)', fontSize: 15, fontWeight: on ? 600 : 500, textAlign: 'left',
+        transition: 'color 240ms ease',
+      }}
+    >
+      <span key={on ? 'on' : 'off'} style={{ display: 'flex', color: on ? 'var(--accentText)' : 'var(--muted)', animation: on ? 'clarkTabPop 420ms cubic-bezier(.3, 1.5, .5, 1)' : 'none' }}>
+        <Icon name={item.icon} size={20} />
+      </span>
+      <span style={{ flex: 1 }}>{item.label}</span>
+      {badge > 0 && (
+        <span style={{ minWidth: 22, height: 22, padding: '0 7px', borderRadius: 11, background: 'var(--accent)', color: '#fff', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{badge}</span>
+      )}
+    </button>
+  )
+}
 
-    Expand behavior: Briefing and Calendar are in-flow accordions (see
-    DesktopScheduleCard/DesktopCalendarCard) that grow column 2's own
-    height in normal document flow — no overlay, no dimming of any
-    column. useAccordion() only coordinates mutual exclusivity between
-    those two. Ask Clark (column 1) is a fully independent local toggle
-    with no relationship to this hook at all — see DesktopColumn1.
+function Sidebar({ page, onNavigate, onAsk, onLock, unread }) {
+  const index = NAV.findIndex(n => n.id === page)
+  return (
+    <aside
+      className="g"
+      style={{
+        position: 'sticky', top: 16, alignSelf: 'flex-start', width: SIDEBAR_W, flexShrink: 0,
+        height: 'calc(100vh - 32px)', borderRadius: 28, padding: '22px 12px 14px',
+        display: 'flex', flexDirection: 'column', gap: 18, overflowY: 'auto',
+      }}
+    >
+      <button
+        onClick={() => { triggerHaptic(); window.location.reload() }}
+        aria-label="Refresh Clark"
+        style={{ border: 0, background: 'transparent', textAlign: 'left', padding: '0 14px', cursor: 'pointer', color: 'var(--text)' }}
+      >
+        <div style={{ fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>Clark</div>
+        <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>{todayLong()}</div>
+      </button>
 
-    Column heights: column 2's rendered height (measured in
-    DesktopColumn2 and reported here) is the reference height for the
-    row; columns 1 and 3 are given that exact pixel height explicitly
-    rather than relying on grid stretch, so their own flex fillers
-    (Tasks, Inbox) resolve to a definite height and scroll internally
-    instead of growing past it — see DesktopColumn2.jsx for why stretch
-    alone wasn't sufficient. This also means columns 1/3 grow along with
-    column 2 when Briefing/Calendar expand, keeping all three level. */
-export default function DesktopApp({ onOpenSettings, onLock }) {
-  const { isExpanded, toggle, collapse } = useAccordion()
-  const [columnHeight, setColumnHeight] = useState(FALLBACK_COLUMN_HEIGHT)
-  const handleColumn2Height = useCallback((height) => setColumnHeight(height), [])
+      <button
+        className="press"
+        onClick={() => { triggerHaptic(); onAsk() }}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, height: 44, margin: '0 2px', padding: '0 16px', border: 0, borderRadius: 22, background: 'var(--accent)', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px -10px var(--accentShadow)' }}
+      >
+        <Icon name="chat" size={19} stroke={1.9} />
+        Ask Clark
+      </button>
+
+      <nav aria-label="Sections" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: NAV_GAP }}>
+        {index >= 0 && (
+          <span
+            aria-hidden="true"
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, height: NAV_ROW, transform: `translateY(${index * (NAV_ROW + NAV_GAP)}px)`, transition: 'transform 460ms cubic-bezier(.3, 1.35, .5, 1)', pointerEvents: 'none' }}
+          >
+            <span key={index} className="lens" style={{ display: 'block', height: '100%', borderRadius: NAV_ROW / 2, animation: 'clarkLensStretchY 460ms ease-out' }} />
+          </span>
+        )}
+        {NAV.map(item => (
+          <NavItem
+            key={item.id}
+            item={item}
+            on={page === item.id}
+            badge={item.id === 'inbox' ? unread : 0}
+            onClick={() => { triggerHaptic(); onNavigate(item.id) }}
+          />
+        ))}
+      </nav>
+
+      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', padding: '0 14px 4px' }}>Apps</div>
+        {QUICK_LINKS.map(ql => (
+          <button
+            key={ql.id}
+            onClick={() => { triggerHaptic(); openApp(ql.deepLink, ql.webUrl) }}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, height: 40, padding: '0 10px', border: 0, borderRadius: 20, background: 'transparent', cursor: 'pointer', color: 'var(--text)', fontSize: 14, textAlign: 'left' }}
+          >
+            <span className="c" style={{ width: 28, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accentText)', flex: 'none' }}>
+              <Icon name={ql.icon || 'apps'} size={15} />
+            </span>
+            {ql.label}
+          </button>
+        ))}
+        <div style={{ height: 0.5, background: 'var(--hair)', margin: '8px 12px' }} />
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button
+            onClick={() => { triggerHaptic(); onNavigate('settings') }}
+            aria-current={page === 'settings' ? 'page' : undefined}
+            className={page === 'settings' ? 'lens' : undefined}
+            style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, height: 40, padding: '0 12px', border: 0, borderRadius: 20, background: page === 'settings' ? undefined : 'transparent', cursor: 'pointer', color: page === 'settings' ? 'var(--accentText)' : 'var(--text)', fontSize: 14, fontWeight: page === 'settings' ? 600 : 500 }}
+          >
+            <Icon name="sliders" size={17} />
+            Settings
+          </button>
+          <IconButton icon="lock" label="Lock Clark" size={40} iconSize={16} onClick={() => { triggerHaptic(); onLock() }} />
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+// ─── Pages ───────────────────────────────────────────────────────
+function TodayPage({ tasks, refetch, onNavigate, onOpenEmail }) {
+  const { dayType, currentPeriod } = useSchedule()
+  const { briefing, generating, generate } = useBriefing()
+  const { emails } = useEmails()
+  const period = periodSummary(dayType, currentPeriod)
+  const summaryTime = briefing?.generated_at
+    ? new Date(briefing.generated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    : null
+  const highlight = useMemo(() => {
+    const unread = emails.filter(e => !e.is_read)
+    return (unread.length ? unread : emails).slice(0, 3)
+  }, [emails])
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto' }}>
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: SPACE.column,
-        padding: `${SPACE.section}px 32px 32px`,
-      }}>
-        <DesktopColumn1
-          onOpenSettings={onOpenSettings}
-          onLock={onLock}
-          columnHeight={columnHeight}
-        />
-        <DesktopColumn2
-          briefingExpanded={isExpanded('briefing')}
-          onToggleBriefing={() => toggle('briefing')}
-          calendarExpanded={isExpanded('calendar')}
-          onToggleCalendar={() => toggle('calendar')}
-          onCollapse={collapse}
-          onHeightChange={handleColumn2Height}
-        />
-        <DesktopColumn3
-          columnHeight={columnHeight}
-        />
-      </div>
+    <>
+      <PageHeader
+        title="Hello, Greyson"
+        eyebrow={<>{todayLong()}{dayType && <> · <span style={{ fontWeight: 600, color: 'var(--accentText)' }}>{dayType} Day</span></>}</>}
+      />
+      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <section aria-label="Summary" className="g" style={{ borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--drawerBg)', boxShadow: 'var(--drawerShadow)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', boxShadow: '0 0 0 3px var(--accentSoft)', flex: 'none' }} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
+              {period.title}{period.detail && <span style={{ fontWeight: 400, color: 'var(--muted)' }}> · {period.detail}</span>}
+            </span>
+            {summaryTime && <span style={{ fontSize: 13, color: 'var(--muted)' }}>Summary · {summaryTime}</span>}
+            <IconButton
+              icon="refresh" label={generating ? 'Refreshing summary' : 'Refresh summary'} size={36} iconSize={15}
+              onClick={() => { triggerHaptic(); generate() }}
+              disabled={generating}
+              style={{ marginLeft: 4, opacity: generating ? 0.6 : 1 }}
+            />
+          </div>
+          <p style={{ margin: 0, fontSize: 17, lineHeight: '26px', color: 'var(--text)', whiteSpace: 'pre-line' }}>
+            {briefing?.content || 'Refresh and Clark will write you a summary of your day.'}
+          </p>
+          {highlight.length > 0 && (
+            <div className="c" style={{ borderRadius: 16, padding: '2px 16px' }}>
+              {highlight.map((m, i) => (
+                <button
+                  key={m.id}
+                  onClick={() => { triggerHaptic(); onOpenEmail(m.id) }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 56, padding: '8px 0', border: 0, borderBottom: i < highlight.length - 1 ? '.5px solid var(--hair)' : 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
+                >
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.subject || '(no subject)'}</span>
+                    <span style={{ fontSize: 13, color: 'var(--muted)' }}>{m.from_name} · {emailTime(m.received_at)}</span>
+                  </span>
+                  <Icon name="chevRight" size={16} stroke={2} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
 
-      <DesktopClubs />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+          <NextUpTile tasks={tasks} onOpen={() => onNavigate('calendar')} />
+          <GradesTile onOpen={() => onNavigate('grades')} />
+        </div>
+
+        <BrainDumpCard onParsed={refetch} />
+      </div>
+    </>
+  )
+}
+
+function TasksPage({ tasks, toggleTask, refetch }) {
+  const [filter, setFilter] = useState('All')
+  return (
+    <>
+      <PageHeader title="Tasks" right={<span style={{ fontSize: 15, color: 'var(--muted)', paddingBottom: 6 }}>{tasks.filter(t => !t.done).length} open</span>} />
+      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <BrainDumpCard onParsed={refetch} />
+        <TasksCard tasks={tasks} toggleTask={toggleTask} filter={filter} onFilter={setFilter} heading="Open tasks" />
+      </div>
+    </>
+  )
+}
+
+function GradesPage() {
+  const { grades } = useGrades()
+  const scored = formatGrades(grades).filter(g => g.value != null)
+  const avg = scored.length ? Math.round(scored.reduce((s, g) => s + g.value, 0) / scored.length) : null
+  return (
+    <>
+      <PageHeader
+        title="Grades"
+        right={avg != null && (
+          <span style={{ paddingBottom: 4, display: 'flex', alignItems: 'baseline', gap: 4 }}>
+            <span style={{ fontFamily: 'var(--font-round)', fontSize: 28, fontWeight: 700, color: 'var(--text)' }}>{avg}</span>
+            <span style={{ fontSize: 15, color: 'var(--muted)' }}>avg</span>
+          </span>
+        )}
+      />
+      <div style={{ padding: '24px 16px 0' }}>
+        <div className="g" style={{ borderRadius: 28, padding: '6px 20px' }}>
+          <GradesList />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// ─── Ask Clark dialog ────────────────────────────────────────────
+// Its own floating panel over the page (not a takeover of any section).
+// Stays mounted so the conversation survives closing and reopening.
+function AskDialog({ open, onClose }) {
+  const [entered, setEntered] = useState(open)
+  useEffect(() => {
+    if (!open) { setEntered(false); return }
+    const id = requestAnimationFrame(() => setEntered(true))
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => { cancelAnimationFrame(id); window.removeEventListener('keydown', onKey) }
+  }, [open, onClose])
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 50, pointerEvents: open ? 'auto' : 'none' }}>
+      <div
+        onClick={onClose}
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, background: 'var(--scrim)', opacity: entered ? 1 : 0, transition: 'opacity 240ms ease' }}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ask Clark"
+        aria-hidden={!open}
+        style={{
+          position: 'absolute', top: 16, right: 16, bottom: 16, width: 'min(460px, calc(100vw - 32px))',
+          borderRadius: 32, overflow: 'hidden', display: 'flex', flexDirection: 'column',
+          boxShadow: '0 30px 70px -24px rgba(0,0,0,.45)',
+          transform: entered ? 'none' : 'translateX(calc(100% + 24px))',
+          transition: entered ? 'transform var(--spring)' : 'transform var(--spring), visibility 0s linear 320ms',
+          visibility: entered ? 'visible' : 'hidden',
+        }}
+      >
+        <div className="glass" style={{ position: 'absolute', inset: 0 }} />
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 10 }}>
+          <AskScreen onBack={onClose} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Shell ───────────────────────────────────────────────────────
+/** Desktop (>=1024px): a sidebar of sections on the left and one section
+    at a time on the right. Ask Clark opens as its own side dialog. */
+export default function DesktopApp({ page, onNavigate, onLock }) {
+  const { tasks, toggleTask, refetch } = useTasks()
+  const { emails } = useEmails()
+  const [askOpen, setAskOpen] = useState(false)
+  const closeAsk = useCallback(() => setAskOpen(false), [])
+  const [focusEmail, setFocusEmail] = useState(null)
+  const unread = emails.filter(e => !e.is_read).length
+
+  const go = (next) => {
+    onNavigate(next)
+    window.scrollTo({ top: 0 })
+  }
+  const openEmail = (id) => {
+    setFocusEmail({ id, token: Date.now() })
+    go('inbox')
+  }
+
+  let content
+  if (page === 'tasks') content = <TasksPage tasks={tasks} toggleTask={toggleTask} refetch={refetch} />
+  else if (page === 'calendar') content = <CalendarScreen wide />
+  else if (page === 'grades') content = <GradesPage />
+  else if (page === 'inbox') content = <InboxSheetContent focusEmail={focusEmail} />
+  else if (page === 'clubs') content = <ClubsScreen columns />
+  else if (page === 'settings') content = <SettingsScreen embedded onBack={() => go('today')} />
+  else content = <TodayPage tasks={tasks} refetch={refetch} onNavigate={go} onOpenEmail={openEmail} />
+
+  return (
+    <div style={{ display: 'flex', gap: 24, padding: 16, minHeight: '100vh', alignItems: 'flex-start' }}>
+      <Sidebar page={page} onNavigate={go} onAsk={() => setAskOpen(true)} onLock={onLock} unread={unread} />
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+        <div key={page} className="page-in" style={{ width: '100%', maxWidth: page === 'calendar' || page === 'clubs' ? 1080 : 820, paddingBottom: 64 }}>
+          {content}
+        </div>
+      </main>
+      <AskDialog open={askOpen} onClose={closeAsk} />
     </div>
   )
 }

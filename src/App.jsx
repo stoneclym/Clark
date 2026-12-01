@@ -64,6 +64,7 @@ export default function App() {
   const [filter, setFilter] = useState('All')
   const [focusEmail, setFocusEmail] = useState(null) // { id, token } | null
   const [askOpen, setAskOpen] = useState(false)
+  const [desktopSection, setDesktopSection] = useState('today')
   const closeAsk = useCallback(() => setAskOpen(false), [])
 
   // Auth state: null=checking, false=locked, true=unlocked
@@ -215,18 +216,25 @@ export default function App() {
 
   const openSettings = () => { setPreviousScreen(screen); setAskOpen(false); setScreen('settings') }
 
-  // Desktop (>=1024px): a separate three-column layout. Settings/Setup stay
-  // the same full-page overlays either way.
+  // Desktop (>=1024px): sidebar + one section at a time (DesktopApp).
+  // Settings lives inside it as a section; Setup stays a full page.
   if (isDesktop) {
+    const desktopPage = screen === 'settings' ? 'settings' : desktopSection
     return shell(
       <>
         {oauthBanner}
-        {screen === 'settings' ? (
-          <SettingsScreen onBack={() => setScreen(previousScreen)} />
-        ) : screen === 'setup' ? (
+        {screen === 'setup' ? (
           <SetupScreen onComplete={() => { setAuthed(true); setScreen('today') }} />
         ) : (
-          <DesktopApp onOpenSettings={openSettings} onLock={handleLock} />
+          <DesktopApp
+            page={desktopPage}
+            onNavigate={(next) => {
+              if (next === 'settings') { setScreen('settings'); return }
+              setScreen('today')
+              setDesktopSection(next)
+            }}
+            onLock={handleLock}
+          />
         )}
       </>
     )

@@ -25,7 +25,7 @@ function dayHeading(iso, today) {
 
 /** The Calendar tab: month grid, the selected day's agenda, and what's
     coming up over the next two weeks. */
-export default function CalendarScreen() {
+export default function CalendarScreen({ wide = false }) {
   const { tasks } = useTasks()
   const { clubs } = useClubs()
   const { settings } = useSchedule()
@@ -80,7 +80,9 @@ export default function CalendarScreen() {
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <PageHeader title="Calendar" right={<ChipButton onClick={() => goTo(today)}>Today</ChipButton>} />
 
-      <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={wide
+        ? { padding: '24px 16px 0', display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 24, alignItems: 'start' }
+        : { padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="g" style={{ borderRadius: 28, padding: '16px 12px 10px' }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px 10px' }}>
             <span aria-live="polite" style={{ fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600, color: 'var(--text)' }}>{monthLabel}</span>
@@ -119,6 +121,7 @@ export default function CalendarScreen() {
           </div>
         </div>
 
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...(wide ? null : { display: 'contents' }) }}>
         <SectionTitle right={selectedEntry?.dots?.noSchool ? <NoSchoolBadge /> : null}>{dayHeading(selectedISO, today)}</SectionTitle>
         <AgendaList entry={selectedEntry} today={today} iso={selectedISO} />
 
@@ -127,6 +130,7 @@ export default function CalendarScreen() {
           {upcoming.length === 0
             ? <div style={{ minHeight: 56, padding: '0 18px', display: 'flex', alignItems: 'center', fontSize: 15, color: 'var(--muted)' }}>Nothing in the next two weeks</div>
             : upcoming.map(item => <AgendaRow key={item.key} item={item} today={today} badge onClick={() => goTo(item.iso)} />)}
+        </div>
         </div>
       </div>
     </div>
