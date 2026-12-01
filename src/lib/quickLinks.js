@@ -24,9 +24,11 @@ export const QUICK_LINKS = [
     id: 'gchat',
     label: 'Google Chat',
     icon: 'gchat',
-    // No custom URL scheme — iOS rejects googlechat:// as an invalid
-    // address. The web address opens Chat (in the app where iOS supports it).
-    deepLink: null,
+    // Google Chat has no public URL scheme (googlechat:// is rejected), and
+    // opening chat.google.com leaves a blank in-app browser behind. Like
+    // Infinite Campus, it goes through an iPhone Shortcut named
+    // "Open Google Chat" whose one action is Open App → Google Chat.
+    deepLink: 'shortcuts://run-shortcut?name=Open%20Google%20Chat',
     webUrl: 'https://chat.google.com/',
   },
 ]
@@ -57,7 +59,13 @@ function openExternal(url) {
   document.addEventListener('visibilitychange', onVisibility)
 }
 
+const IS_IOS = typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+
 export function openApp(deepLink, webUrl) {
+  // iPhone Shortcuts links only make sense on the phone; elsewhere go
+  // straight to the website instead of a "can't open" prompt.
+  if (deepLink?.startsWith('shortcuts://') && !IS_IOS) deepLink = null
   if (!deepLink) {
     openExternal(webUrl)
     return

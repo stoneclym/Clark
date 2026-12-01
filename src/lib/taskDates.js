@@ -197,9 +197,9 @@ export function compareTaskDates(a, b) {
 }
 
 /**
- * Compact label for the refreshed UI: "Today", "Tomorrow", a weekday
- * ("Thu") within the next week, otherwise "Dec 12" — with " · 8:05 AM"
- * appended when the item has an explicit time.
+ * Compact label for the refreshed UI: "Today", "Tomorrow", otherwise the
+ * date ("Dec 5") — with " · 8:05 AM" appended when the item has an
+ * explicit time. Overdue items always show their date (never "Yesterday").
  */
 export function shortDateLabel(task, { withTime = true } = {}) {
   const info = getTaskDateInfo(task)
@@ -212,8 +212,6 @@ export function shortDateLabel(task, { withTime = true } = {}) {
   let day
   if (dayDiff === 0) day = 'Today'
   else if (dayDiff === 1) day = 'Tomorrow'
-  else if (dayDiff === -1) day = 'Yesterday'
-  else if (dayDiff > 1 && dayDiff < 7) day = info.date.toLocaleDateString('en-US', { timeZone: CLARK_TIME_ZONE, weekday: 'short' })
   else day = info.date.toLocaleDateString('en-US', { timeZone: CLARK_TIME_ZONE, month: 'short', day: 'numeric' })
 
   const short = withTime && hasTime ? `${day} · ${formatTime(info.date)}` : day

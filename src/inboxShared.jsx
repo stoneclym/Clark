@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useContext } from 'react'
 import { useEmails } from './hooks/useEmails.js'
 import { supabase, invokeErrorMessage } from './lib/supabase.js'
 import { openApp } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
-import { Avatar, AccentButton, ChipButton, Icon, Note, PageHeader } from './ui.jsx'
+import { Avatar, AccentButton, ChipButton, Icon, Note, PageHeader, AppLinkButton, DesktopContext } from './ui.jsx'
 
 export function stripHtml(html) {
   if (!html) return ''
@@ -108,6 +108,7 @@ export function EmailRow({ m, expanded, unread, draft, drafting, copied, onToggl
     drops the large page header (desktop renders its own chrome). */
 export default function InboxSheetContent({ focusEmail, embedded = false }) {
   const { emails, loading: emailsLoading, draftReply } = useEmails()
+  const desktop = useContext(DesktopContext)
   const [drafts, setDrafts] = useState({})
   const [loading, setLoading] = useState({})
   const [syncing, setSyncing] = useState(false)
@@ -224,7 +225,7 @@ export default function InboxSheetContent({ focusEmail, embedded = false }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
           <h2 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>Inbox</h2>
-          {syncButton}
+          <div style={{ display: 'flex', gap: 8 }}><AppLinkButton id="outlook" />{syncButton}</div>
         </div>
         {syncError && <Note type="error">{syncError}</Note>}
         {list}
@@ -234,7 +235,7 @@ export default function InboxSheetContent({ focusEmail, embedded = false }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <PageHeader title="Inbox" right={syncButton} />
+      <PageHeader title="Inbox" right={<><AppLinkButton id="outlook" compact={!desktop} />{syncButton}</>} />
       <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {syncError && <Note type="error">{syncError}</Note>}
         {list}

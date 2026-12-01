@@ -6,7 +6,7 @@ import { useSchedule } from './hooks/useSchedule.js'
 import { useBriefing } from './hooks/useBriefing.js'
 import { QUICK_LINKS, openApp } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
-import { Icon, PageHeader, SectionTitle, IconButton, todayLong } from './ui.jsx'
+import { Icon, PageHeader, IconButton, AppLinkButton, DesktopContext, todayLong } from './ui.jsx'
 import { BrainDumpCard, TasksCard, GradesList, NextUpTile, GradesTile, periodSummary, formatGrades } from './TodayScreen.jsx'
 import { emailTime } from './inboxShared.jsx'
 import InboxSheetContent from './inboxShared.jsx'
@@ -150,7 +150,7 @@ function TodayPage({ tasks, refetch, onNavigate, onOpenEmail }) {
     <>
       <PageHeader
         title="Hello, Greyson"
-        eyebrow={<>{todayLong()}{dayType && <> · <span style={{ fontWeight: 600, color: 'var(--accentText)' }}>{dayType} Day</span></>}</>}
+        eyebrow={dayType ? <span style={{ fontWeight: 600, color: 'var(--accentText)' }}>{dayType} Day</span> : null}
       />
       <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <section aria-label="Summary" className="g" style={{ borderRadius: 28, padding: 20, display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--drawerBg)', boxShadow: 'var(--drawerShadow)' }}>
@@ -204,7 +204,7 @@ function TasksPage({ tasks, toggleTask, refetch }) {
   const [filter, setFilter] = useState('All')
   return (
     <>
-      <PageHeader title="Tasks" right={<span style={{ fontSize: 15, color: 'var(--muted)', paddingBottom: 6 }}>{tasks.filter(t => !t.done).length} open</span>} />
+      <PageHeader title="Tasks" right={<AppLinkButton id="canvas" />} />
       <div style={{ padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <BrainDumpCard onParsed={refetch} />
         <TasksCard tasks={tasks} toggleTask={toggleTask} filter={filter} onFilter={setFilter} heading="Open tasks" />
@@ -221,12 +221,15 @@ function GradesPage() {
     <>
       <PageHeader
         title="Grades"
-        right={avg != null && (
-          <span style={{ paddingBottom: 4, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-            <span style={{ fontFamily: 'var(--font-round)', fontSize: 28, fontWeight: 700, color: 'var(--text)' }}>{avg}</span>
-            <span style={{ fontSize: 15, color: 'var(--muted)' }}>avg</span>
-          </span>
-        )}
+        right={<>
+          {avg != null && (
+            <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginRight: 8 }}>
+              <span style={{ fontFamily: 'var(--font-round)', fontSize: 28, fontWeight: 700, color: 'var(--text)' }}>{avg}</span>
+              <span style={{ fontSize: 15, color: 'var(--muted)' }}>avg</span>
+            </span>
+          )}
+          <AppLinkButton id="ic" />
+        </>}
       />
       <div style={{ padding: '24px 16px 0' }}>
         <div className="g" style={{ borderRadius: 28, padding: '6px 20px' }}>
@@ -310,6 +313,7 @@ export default function DesktopApp({ page, onNavigate, onLock }) {
   else content = <TodayPage tasks={tasks} refetch={refetch} onNavigate={go} onOpenEmail={openEmail} />
 
   return (
+    <DesktopContext.Provider value>
     <div style={{ display: 'flex', gap: 24, padding: 16, minHeight: '100vh', alignItems: 'flex-start' }}>
       <Sidebar page={page} onNavigate={go} onAsk={() => setAskOpen(true)} onLock={onLock} unread={unread} />
       <main style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
@@ -319,5 +323,6 @@ export default function DesktopApp({ page, onNavigate, onLock }) {
       </main>
       <AskDialog open={askOpen} onClose={closeAsk} />
     </div>
+    </DesktopContext.Provider>
   )
 }

@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, createContext, useContext } from 'react'
+import { QUICK_LINKS, openApp } from './lib/quickLinks.js'
+import { triggerHaptic } from './lib/haptics.js'
 /** Shared primitives for the Clark Refresh look. */
 
 const base = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
@@ -46,7 +48,12 @@ export function todayLong() {
 }
 
 /** Large-title page header (Clubs, Calendar, Inbox, Settings). */
-export function PageHeader({ title, eyebrow = todayLong(), right, left }) {
+/** True inside the desktop layout, whose sidebar already shows the date. */
+export const DesktopContext = createContext(false)
+
+export function PageHeader({ title, eyebrow, right, left }) {
+  const desktop = useContext(DesktopContext)
+  if (eyebrow === undefined) eyebrow = desktop ? null : todayLong()
   return (
     <header style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 24px) 20px 0', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, minWidth: 0 }}>
@@ -68,6 +75,19 @@ export function SectionTitle({ children, right }) {
       <h2 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>{children}</h2>
       {right}
     </div>
+  )
+}
+
+/** "Open in <app>" pill for a page header (Grades → Infinite Campus, etc). */
+export function AppLinkButton({ id, label, compact = false }) {
+  const link = QUICK_LINKS.find(q => q.id === id)
+  if (!link) return null
+  return (
+    <ChipButton onClick={() => { triggerHaptic(); openApp(link.deepLink, link.webUrl) }} aria-label={`Open ${link.label}`} title={`Open ${link.label}`} style={{ padding: compact ? '0 14px' : '0 16px' }}>
+      <Icon name={link.icon} size={16} style={{ color: 'var(--accentText)' }} />
+      {!compact && (label || link.label)}
+      <Icon name="arrowUpRight" size={13} stroke={2.2} style={{ color: 'var(--muted)' }} />
+    </ChipButton>
   )
 }
 
@@ -191,7 +211,7 @@ export function Avatar({ text, size = 40, fontSize = 13 }) {
 }
 
 /** Round checkbox. */
-export function RingCheck({ checked, onChange, label, size = 24 }) {
+export function RingCheck({ checked, onChange, label, size = 24, danger = false }) {
   return (
     <input
       type="checkbox"
@@ -200,7 +220,7 @@ export function RingCheck({ checked, onChange, label, size = 24 }) {
       onChange={onChange}
       onClick={e => e.stopPropagation()}
       aria-label={label}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, ...(danger && !checked ? { borderColor: 'var(--danger)' } : null) }}
     />
   )
 }

@@ -14,7 +14,7 @@ import { openApp, QUICK_LINKS } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
 import { useReducedMotion } from './lib/motionPrefs.js'
 import { useDictation } from './lib/useDictation.js'
-import { Icon, Segmented, RingCheck, AccentButton, IconButton, todayLong } from './ui.jsx'
+import { Icon, Segmented, RingCheck, AccentButton, IconButton, AppLinkButton, todayLong } from './ui.jsx'
 import { emailTime } from './inboxShared.jsx'
 import Sheet from './Sheet.jsx'
 
@@ -416,20 +416,26 @@ function TaskRow({ item, toggleTask, divider }) {
   const date = shortDateLabel(item)
   const tagLabel = displayTaskTag(item.tag)
   const title = sentenceCaseTaskTitle(item.title)
-  const dueColor = date.isPast ? 'var(--danger)' : date.dayDiff === 0 ? 'var(--accentText)' : 'var(--muted)'
+  const overdue = !item.done && date.isPast
+  const dueColor = overdue ? 'var(--danger)' : date.dayDiff === 0 ? 'var(--accentText)' : 'var(--muted)'
   const toggle = () => { triggerHaptic(); toggleTask(item.id) }
   return (
     <div
       onClick={toggle}
       style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 56, padding: '8px 18px', cursor: 'pointer', position: 'relative' }}
     >
-      <RingCheck checked={item.done} onChange={toggle} label={`Complete ${title}`} />
+      <RingCheck checked={item.done} onChange={toggle} label={`Complete ${title}`} danger={overdue} />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <span style={{ fontSize: 17, color: item.done ? 'var(--faint)' : 'var(--text)', textDecoration: item.done ? 'line-through' : 'none' }}>{title}</span>
-        {tagLabel && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{tagLabel}</span>}
+        {(tagLabel || overdue) && (
+          <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+            {overdue && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>Overdue{tagLabel ? ' · ' : ''}</span>}
+            {tagLabel}
+          </span>
+        )}
       </div>
       {date.short && (
-        <span style={{ fontSize: 15, fontWeight: date.isPast || date.dayDiff === 0 ? 600 : 400, color: dueColor, whiteSpace: 'nowrap', flexShrink: 0 }}>{date.short}</span>
+        <span style={{ fontSize: 15, fontWeight: overdue || date.dayDiff === 0 ? 600 : 400, color: dueColor, whiteSpace: 'nowrap', flexShrink: 0 }}>{date.short}</span>
       )}
       {divider && <span style={{ position: 'absolute', left: 56, right: 0, bottom: 0, height: 0.5, background: 'var(--hair)' }} />}
     </div>
@@ -699,7 +705,10 @@ export default function TodayScreen({ filter, onFilter, onOpenCalendar, onOpenIn
       {appsOpen && <AppsPopover onClose={() => setAppsOpen(false)} onLock={onLock} />}
 
       <Sheet open={gradesOpen} onClose={() => setGradesOpen(false)} ariaLabel="Grades">
-        <h2 style={{ margin: '4px 0 6px', fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>Grades</h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '4px 0 6px' }}>
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text)' }}>Grades</h2>
+          <AppLinkButton id="ic" />
+        </div>
         <GradesList />
       </Sheet>
     </div>

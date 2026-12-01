@@ -3,7 +3,7 @@ import { useSchedule } from './hooks/useSchedule.js'
 import { computeDeadline } from '../supabase/functions/_shared/deadlineEngine.js'
 import { compareTaskDates, shortDateLabel } from './lib/taskDates.js'
 import { triggerHaptic } from './lib/haptics.js'
-import { PageHeader, RingCheck, Icon } from './ui.jsx'
+import { PageHeader, RingCheck, Icon, AppLinkButton } from './ui.jsx'
 
 export default function ClubsScreen({ columns = false }) {
   const { clubs, loading, toggleClubTask, deleteMeeting } = useClubs()
@@ -11,10 +11,7 @@ export default function ClubsScreen({ columns = false }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <PageHeader
-        title="Clubs"
-        right={!loading && <span style={{ fontSize: 15, color: 'var(--muted)', paddingBottom: 6 }}>{clubs.length} {clubs.length === 1 ? 'role' : 'roles'}</span>}
-      />
+      <PageHeader title="Clubs" right={<AppLinkButton id="gchat" />} />
       <div style={columns
         ? { padding: '24px 16px 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16, alignItems: 'start' }
         : { padding: '24px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
