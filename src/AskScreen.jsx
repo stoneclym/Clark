@@ -97,13 +97,15 @@ export default function AskScreen({ onBack }) {
           <span style={{ fontSize: 13, color: 'var(--muted)' }}>Your schedule, tasks, grades and inbox</span>
         </div>
         {hasConversation && (
-          <button
-            className="c press"
-            onClick={() => { triggerHaptic(); setMessages([makeGreeting()]) }}
-            style={{ height: 40, padding: '0 14px', border: 0, borderRadius: 20, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: 'var(--text)' }}
-          >
-            Clear
-          </button>
+          <IconButton
+            icon="compose"
+            label="New chat"
+            title="New chat"
+            size={40}
+            iconSize={18}
+            onClick={() => { triggerHaptic(); dictation.stop(); setInput(''); setMessages([makeGreeting()]) }}
+            style={{ color: 'var(--accentText)' }}
+          />
         )}
         <IconButton icon="close" label="Close" size={40} iconSize={16} onClick={() => { triggerHaptic(); onBack() }} />
       </div>

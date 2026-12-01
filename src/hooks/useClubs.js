@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { getCached, setCached, hasCached } from '../lib/cache.js'
 
 export function useClubs() {
-  const [clubs, setClubs] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [clubs, setClubs] = useState(() => getCached('clubs', []))
+  const [loading, setLoading] = useState(() => !hasCached('clubs'))
+  useEffect(() => { if (!loading) setCached('clubs', clubs) }, [clubs, loading])
 
   const fetchClubs = useCallback(async () => {
     const { data } = await supabase

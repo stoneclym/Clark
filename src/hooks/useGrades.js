@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { getCached, setCached, hasCached } from '../lib/cache.js'
 
 export function useGrades() {
-  const [grades, setGrades] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [grades, setGrades] = useState(() => getCached('grades', []))
+  const [loading, setLoading] = useState(() => !hasCached('grades'))
+  useEffect(() => { if (!loading) setCached('grades', grades) }, [grades, loading])
 
   useEffect(() => {
     supabase

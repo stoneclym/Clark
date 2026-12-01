@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { compareTaskDates } from '../lib/taskDates.js'
 import { CLUB_TASK_PREFIX, mapClubTask } from '../lib/clubTaskAdapter.js'
+import { getCached, setCached, hasCached } from '../lib/cache.js'
 
 function sortTasks(tasks) {
   return [...tasks].sort((a, b) => {
@@ -13,8 +14,9 @@ function sortTasks(tasks) {
 }
 
 export function useTasks() {
-  const [tasks, setTasks] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [tasks, setTasks] = useState(() => getCached('tasks', []))
+  const [loading, setLoading] = useState(() => !hasCached('tasks'))
+  useEffect(() => { if (!loading) setCached('tasks', tasks) }, [tasks, loading])
 
   const fetchTasks = useCallback(async () => {
     const [{ data: taskRows }, { data: clubTaskRows }] = await Promise.all([

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useTasks } from './hooks/useTasks.js'
 import { useGrades } from './hooks/useGrades.js'
 import { useEmails } from './hooks/useEmails.js'
@@ -295,31 +295,50 @@ export default function DesktopApp({ page, onNavigate, onLock }) {
   const unread = emails.filter(e => !e.is_read).length
 
   const go = (next) => {
+    if (next === page) { window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    scrollPos.current[page] = window.scrollY
     onNavigate(next)
-    window.scrollTo({ top: 0 })
+    requestAnimationFrame(() => window.scrollTo({ top: scrollPos.current[next] || 0 }))
   }
   const openEmail = (id) => {
     setFocusEmail({ id, token: Date.now() })
     go('inbox')
   }
 
-  let content
-  if (page === 'tasks') content = <TasksPage tasks={tasks} toggleTask={toggleTask} refetch={refetch} />
-  else if (page === 'calendar') content = <CalendarScreen wide />
-  else if (page === 'grades') content = <GradesPage />
-  else if (page === 'inbox') content = <InboxSheetContent focusEmail={focusEmail} />
-  else if (page === 'clubs') content = <ClubsScreen columns />
-  else if (page === 'settings') content = <SettingsScreen embedded onBack={() => go('today')} />
-  else content = <TodayPage tasks={tasks} refetch={refetch} onNavigate={go} onOpenEmail={openEmail} />
+  // Sections stay mounted once visited (hidden when not active), so going
+  // back to one is instant and keeps its scroll, filters and open items.
+  const [visited, setVisited] = useState(() => new Set([page]))
+  useEffect(() => {
+    setVisited(v => (v.has(page) ? v : new Set(v).add(page)))
+  }, [page])
+  const scrollPos = useRef({})
+
+  const render = (id) => {
+    if (id === 'tasks') return <TasksPage tasks={tasks} toggleTask={toggleTask} refetch={refetch} />
+    if (id === 'calendar') return <CalendarScreen wide />
+    if (id === 'grades') return <GradesPage />
+    if (id === 'inbox') return <InboxSheetContent focusEmail={focusEmail} />
+    if (id === 'clubs') return <ClubsScreen columns />
+    if (id === 'settings') return <SettingsScreen embedded onBack={() => go('today')} />
+    return <TodayPage tasks={tasks} refetch={refetch} onNavigate={go} onOpenEmail={openEmail} />
+  }
+  const sections = [...new Set([...visited, page])]
 
   return (
     <DesktopContext.Provider value>
     <div style={{ display: 'flex', gap: 24, padding: 16, minHeight: '100vh', alignItems: 'flex-start' }}>
       <Sidebar page={page} onNavigate={go} onAsk={() => setAskOpen(true)} onLock={onLock} unread={unread} />
       <main style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-        <div key={page} className="page-in" style={{ width: '100%', maxWidth: page === 'calendar' || page === 'clubs' ? 1080 : 820, paddingBottom: 64 }}>
-          {content}
-        </div>
+        {sections.map(id => (
+          <div
+            key={id}
+            className="page-in"
+            aria-hidden={id !== page}
+            style={{ width: '100%', maxWidth: id === 'calendar' || id === 'clubs' ? 1080 : 820, paddingBottom: 64, display: id === page ? 'block' : 'none' }}
+          >
+            {render(id)}
+          </div>
+        ))}
       </main>
       <AskDialog open={askOpen} onClose={closeAsk} />
     </div>

@@ -1,5 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" fill="#2563C9"/>
-  <!-- C: a 270° arc with round caps, same stroke language as Clark's line icons -->
-  <path d="M 692.3 331.7 A 255 255 0 1 0 692.3 692.3" fill="none" stroke="#FFFFFF" stroke-width="118" stroke-linecap="round"/>
+  <defs>
+    <radialGradient id="glow" cx="0" cy="0" r="1.25" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#7FB0FF"/>
+      <stop offset="0.38" stop-color="#3A78E0"/>
+      <stop offset="1" stop-color="#1747A6"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="1" cy="1" r="0.7" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#0E2E78" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#0E2E78" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE8FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <rect width="1024" height="1024" fill="url(#glow2)"/>
+  <path d="M 692.3 331.7 A 255 255 0 1 0 692.3 692.3" fill="none" stroke="url(#ink)" stroke-width="118" stroke-linecap="round"/><path d="M 700 400 C 708.624 487.36 724.64 503.376 812 512 C 724.64 520.624 708.624 536.64 700 624 C 691.376 536.64 675.36 520.624 588 512 C 675.36 503.376 691.376 487.36 700 400 Z" fill="#FFFFFF"/><path d="M 808 316 C 811.388 350.32 817.68 356.612 852 360 C 817.68 363.388 811.388 369.68 808 404 C 804.612 369.68 798.32 363.388 764 360 C 798.32 356.612 804.612 350.32 808 316 Z" fill="#FFFFFF"/>
 </svg>

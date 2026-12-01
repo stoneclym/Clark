@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { buildScheduleContext, formatDate } from '../lib/schedule.js'
+import { getCached, setCached, hasCached } from '../lib/cache.js'
 
 export function useSchedule() {
-  const [settings, setSettings] = useState(null)
-  const [context, setContext] = useState(null)
+  const [settings, setSettings] = useState(() => getCached('settings', null))
+  const [context, setContext] = useState(() => { const s = getCached('settings', null); return s ? buildScheduleContext(s) : null })
   const [dateLabel, setDateLabel] = useState(formatDate())
 
   useEffect(() => {
@@ -16,6 +17,7 @@ export function useSchedule() {
       .then(({ data: rows }) => {
         if (!rows || rows.length === 0) return
         setSettings(rows[0])
+        setCached('settings', rows[0])
         setContext(buildScheduleContext(rows[0]))
       })
 

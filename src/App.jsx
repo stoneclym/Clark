@@ -13,6 +13,7 @@ import { clearCredentialId } from './lib/webauthn.js'
 import { useIsDesktop } from './lib/useBreakpoint.js'
 import LockScreen from './LockScreen.jsx'
 import DesktopApp from './DesktopApp.jsx'
+import { BrandHeader, BRAND_TOP } from './ui.jsx'
 import { ThemeContext, loadThemePrefs, saveThemePrefs, accentFor, themeVars, themeColorHex } from './lib/theme.js'
 
 class ErrorBoundary extends Component {
@@ -202,10 +203,8 @@ export default function App() {
 
   if (authed === null) {
     return shell(
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--faint)' }}>
-          Clark
-        </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: `${BRAND_TOP} 32px 32px` }}>
+        <BrandHeader />
       </div>
     )
   }

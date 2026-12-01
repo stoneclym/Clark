@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './lib/supabase.js'
 import { getStoredCredentialId, authenticateBiometric } from './lib/webauthn.js'
 import { hashPasscode, verifyPasscode } from './lib/passcode.js'
+import { BrandHeader, BRAND_TOP, Icon } from './ui.jsx'
 
 const PIN_PATTERN = /^\d{4,6}$/
 const REVEAL_MS = 400
@@ -165,11 +166,9 @@ export default function LockScreen({ onUnlock }) {
     onUnlock()
   }
 
-  const wrap = (children) => (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
-      <div style={{ fontFamily: 'var(--font-head)', fontSize: 32, fontWeight: 600, color: 'var(--text)' }}>
-        Clark
-      </div>
+  const wrap = (children, subtitle) => (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 28, padding: `${BRAND_TOP} 32px 32px` }}>
+      <BrandHeader subtitle={subtitle} />
       {children}
     </div>
   )
@@ -180,47 +179,35 @@ export default function LockScreen({ onUnlock }) {
 
   if (phase === 'biometric') {
     return wrap(
-      <>
-        <div
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%', maxWidth: 280 }}>
+        <button
+          className="press"
           onClick={retryBiometric}
           style={{
-            width: 72, height: 72, borderRadius: '50%',
-            background: 'var(--accent)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', boxShadow: '0 6px 20px var(--accentShadow)',
+            width: '100%', height: 50, borderRadius: 25, border: 'none',
+            background: 'var(--accent)', color: '#fff', fontSize: 16, fontWeight: 600,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+            cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3), 0 10px 22px -12px var(--accentShadow)',
           }}
         >
-          <svg width="32" height="32" viewBox="0 0 48 48" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 16V11a5 5 0 0 1 5-5h5M32 6h5a5 5 0 0 1 5 5v5M42 32v5a5 5 0 0 1-5 5h-5M16 42h-5a5 5 0 0 1-5-5v-5"/>
-            <path d="M18 20v3M30 20v3M24 19v6l-2.4 1.6"/>
-            <path d="M18 30.5c1.8 1.8 4 2.6 6 2.6s4.2-.8 6-2.6"/>
-          </svg>
-        </div>
-        <div style={{ fontSize: 14, color: 'var(--muted)', textAlign: 'center' }}>
-          Tap to unlock with Face ID / Touch ID
-        </div>
+          <Icon name="faceId" size={22} />
+          Unlock with Face ID
+        </button>
         <button
+          className="c press"
           onClick={showPasscode}
-          style={{
-            marginTop: 4, padding: '9px 18px', borderRadius: 999,
-            background: 'var(--cardAlt)', border: '1px solid var(--border)',
-            fontSize: 13.5, fontWeight: 600, color: 'var(--text)',
-            cursor: 'pointer', fontFamily: 'inherit',
-          }}
+          style={{ width: '100%', height: 46, borderRadius: 23, border: 'none', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit' }}
         >
           Enter passcode instead
         </button>
         <button
           onClick={showResetPasscode}
-          style={{
-            marginTop: 0, background: 'none', border: 'none',
-            fontSize: 12, color: 'var(--faint)', cursor: 'pointer',
-            fontFamily: 'inherit', padding: '4px 0',
-          }}
+          style={{ background: 'none', border: 'none', fontSize: 13, color: 'var(--muted)', cursor: 'pointer', fontFamily: 'inherit', padding: '6px 0' }}
         >
           Can't unlock? Reset Face ID
         </button>
-      </>
+      </div>,
+      'Locked'
     )
   }
 

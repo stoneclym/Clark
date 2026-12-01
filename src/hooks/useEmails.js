@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { getCached, setCached, hasCached } from '../lib/cache.js'
 
 export function useEmails() {
-  const [emails, setEmails] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [emails, setEmails] = useState(() => getCached('emails', []))
+  const [loading, setLoading] = useState(() => !hasCached('emails'))
+  useEffect(() => { if (!loading) setCached('emails', emails) }, [emails, loading])
 
   useEffect(() => {
     supabase

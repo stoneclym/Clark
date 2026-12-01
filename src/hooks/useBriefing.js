@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { getCached, setCached, hasCached } from '../lib/cache.js'
 
 export function useBriefing() {
-  const [briefing, setBriefing] = useState(null)
+  const [briefing, setBriefing] = useState(() => getCached('briefing', null))
+  useEffect(() => { if (briefing) setCached('briefing', briefing) }, [briefing])
   const [generating, setGenerating] = useState(false)
 
   useEffect(() => {
