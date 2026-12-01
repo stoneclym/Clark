@@ -222,34 +222,66 @@ a { color: inherit; }
 }
 
 /* Tap feedback for pill buttons */
-.press { transition: transform 160ms ease, opacity 160ms ease; }
-.press:active { transform: scale(.96); }
+/* Tap feedback: squeeze on press, then spring back past full size on
+   release (the bezier overshoots), so every tap visibly registers.
+   iOS only applies :active because main.jsx registers a touchstart listener. */
+.press {
+  transition: transform 460ms cubic-bezier(.25, 1.9, .45, 1), opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.press:active {
+  transform: scale(.88);
+  transition-duration: 90ms;
+  transition-timing-function: ease-out;
+}
+.press-soft {
+  transition: transform 420ms cubic-bezier(.25, 1.7, .45, 1);
+}
+.press-soft:active {
+  transform: scale(.96);
+  transition-duration: 90ms;
+}
 
-/* Round checkbox — 1.75px ring, fills with the accent when done */
+/* Round checkbox — 1.75px ring; on check it fills with the accent, pops,
+   and the check mark draws itself in. */
 .ring-check {
+  position: relative;
   appearance: none;
   -webkit-appearance: none;
   margin: 0;
+  padding: 0;
   flex: none;
   border-radius: 50%;
   border: 1.75px solid var(--ring);
   background: transparent;
+  color: #fff;
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: background 160ms ease, border-color 160ms ease;
+  transition: background 180ms ease, border-color 180ms ease;
 }
-.ring-check:checked {
+.ring-check svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+}
+.ring-check.is-checked {
   background: var(--accent);
   border-color: var(--accent);
+  animation: clarkCheckPop 460ms cubic-bezier(.3, 1.6, .5, 1);
 }
-.ring-check:checked::after {
-  content: '';
-  width: 38%;
-  height: 22%;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: translateY(-15%) rotate(-45deg);
+.ring-check.is-checked svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 300ms 90ms cubic-bezier(.4, 0, .2, 1);
+}
+@keyframes clarkCheckPop {
+  0%   { transform: scale(.78); box-shadow: 0 0 0 0 var(--accentSoft); }
+  55%  { transform: scale(1.22); box-shadow: 0 0 0 8px var(--accentSoft); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
 }
 .ring-check:focus-visible,
 button:focus-visible,

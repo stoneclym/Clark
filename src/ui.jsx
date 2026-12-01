@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, createContext, useContext } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, createContext, useContext } from 'react'
 import { QUICK_LINKS, openApp } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
 /** Shared primitives for the Clark Refresh look. */
@@ -205,6 +205,7 @@ export function Segmented({ options, value, onChange, label }) {
           <button
             key={opt}
             ref={el => { btnRefs.current[opt] = el }}
+            className="press"
             aria-pressed={on}
             onClick={() => onChange(opt)}
             style={{ position: 'relative', height: 28, padding: '0 13px', border: 0, borderRadius: 14, background: !pill && on ? 'var(--accent)' : 'transparent', color: on ? '#FFFFFF' : 'var(--muted)', fontSize: 13, fontWeight: on ? 600 : 500, cursor: 'pointer', transition: 'color 240ms ease' }}
@@ -229,17 +230,72 @@ export function Avatar({ text, size = 40, fontSize = 13 }) {
 /** Round checkbox. */
 export function RingCheck({ checked, onChange, label, size = 24, danger = false }) {
   return (
-    <input
-      type="checkbox"
-      className="ring-check"
-      checked={!!checked}
-      onChange={onChange}
-      onClick={e => e.stopPropagation()}
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={!!checked}
       aria-label={label}
+      onClick={e => { e.stopPropagation(); onChange?.() }}
+      className={'ring-check' + (checked ? ' is-checked' : '')}
       style={{ width: size, height: size, ...(danger && !checked ? { borderColor: 'var(--danger)' } : null) }}
-    />
+    >
+      <svg viewBox="0 0 24 24" width={size - 4} height={size - 4} aria-hidden="true">
+        <path d="M6.8 12.6l3.4 3.4L17.2 9" />
+      </svg>
+    </button>
   )
 }
+
+/** Satisfying check-off: the check draws in and pops, the row fades and
+    collapses so the list slides up, and only then is the change saved.
+    Returns [phase, start] with phase 'idle' | 'checked' | 'leaving'. */
+export function useCheckOff(onCommit) {
+  const [phase, setPhase] = useState('idle')
+  const timers = useRef([])
+  const commitRef = useRef(onCommit)
+  commitRef.current = onCommit
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const start = useCallback(() => {
+    setPhase(p => {
+      if (p !== 'idle') return p
+      triggerHaptic()
+      timers.current.push(setTimeout(() => setPhase('leaving'), 600))
+      timers.current.push(setTimeout(() => commitRef.current(), 960))
+      return 'checked'
+    })
+  }, [])
+  return [phase, start]
+}
+
+/** Collapses its content to zero height (fade + slide) when `leaving`. */
+export function Collapse({ leaving, children }) {
+  const ref = useRef(null)
+  const [h, setH] = useState(null)
+  useLayoutEffect(() => {
+    if (!leaving || !ref.current) return
+    setH(ref.current.scrollHeight)
+    let id2
+    const id1 = requestAnimationFrame(() => { id2 = requestAnimationFrame(() => setH(0)) })
+    return () => { cancelAnimationFrame(id1); cancelAnimationFrame(id2) }
+  }, [leaving])
+  const gone = leaving && h === 0
+  return (
+    <div
+      ref={ref}
+      aria-hidden={gone || undefined}
+      style={{
+        overflow: leaving ? 'hidden' : undefined,
+        maxHeight: h == null ? undefined : h,
+        opacity: gone ? 0 : 1,
+        transform: gone ? 'translateX(14px)' : 'none',
+        transition: 'max-height 360ms cubic-bezier(.3, .8, .3, 1), opacity 240ms ease, transform 300ms ease',
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
 
 /** Inline status/error note. */
 export function Note({ type = 'info', children, style }) {

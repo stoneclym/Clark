@@ -15,6 +15,7 @@ export default function TabBar({ screen, onNavigate }) {
   // Fade out while a sheet is open, rather than stacking two glass layers.
   const [dimmed, setDimmed] = useState(false)
   const index = TABS.findIndex(t => t.id === screen)
+  const [tap, setTap] = useState(0)
   useEffect(() => subscribeSheetOpen(setDimmed), [])
 
   return (
@@ -42,7 +43,7 @@ export default function TabBar({ screen, onNavigate }) {
                 pointerEvents: 'none',
               }}
             >
-              <span key={index} className="lens" style={{ display: 'block', height: '100%', borderRadius: 26, animation: 'clarkLensStretch 460ms ease-out' }} />
+              <span key={`${index}-${tap}`} className="lens" style={{ display: 'block', height: '100%', borderRadius: 26, animation: 'clarkLensStretch 460ms ease-out' }} />
             </span>
           )}
           {TABS.map(tab => {
@@ -50,8 +51,9 @@ export default function TabBar({ screen, onNavigate }) {
             return (
               <button
                 key={tab.id}
+                className="press"
                 aria-current={on ? 'page' : undefined}
-                onClick={() => { triggerHaptic(); onNavigate(tab.id) }}
+                onClick={() => { triggerHaptic(); setTap(t => t + 1); onNavigate(tab.id) }}
                 style={{
                   position: 'relative', flex: 1, height: 52, borderRadius: 26, border: 0, padding: 0,
                   background: 'transparent',
@@ -61,7 +63,7 @@ export default function TabBar({ screen, onNavigate }) {
                   transition: 'color 240ms ease',
                 }}
               >
-                <span key={on ? 'on' : 'off'} style={{ display: 'flex', animation: on ? 'clarkTabPop 420ms cubic-bezier(.3, 1.5, .5, 1)' : 'none' }}>
+                <span key={on ? `on-${tap}` : 'off'} style={{ display: 'flex', animation: on ? 'clarkTabPop 420ms cubic-bezier(.3, 1.5, .5, 1)' : 'none' }}>
                   <Icon name={tab.icon} size={22} />
                 </span>
                 {tab.label}

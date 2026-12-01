@@ -31,6 +31,7 @@ const SIDEBAR_W = 232
 function NavItem({ item, on, onClick, badge }) {
   return (
     <button
+      className="press-soft"
       onClick={onClick}
       aria-current={on ? 'page' : undefined}
       style={{
@@ -105,6 +106,7 @@ function Sidebar({ page, onNavigate, onAsk, onLock, unread }) {
         {QUICK_LINKS.map(ql => (
           <button
             key={ql.id}
+            className="press-soft"
             onClick={() => { triggerHaptic(); openApp(ql.deepLink, ql.webUrl) }}
             style={{ display: 'flex', alignItems: 'center', gap: 12, height: 36, flexShrink: 0, padding: '0 10px', border: 0, borderRadius: 18, background: 'transparent', cursor: 'pointer', color: 'var(--text)', fontSize: 14, textAlign: 'left' }}
           >
@@ -119,7 +121,7 @@ function Sidebar({ page, onNavigate, onAsk, onLock, unread }) {
           <button
             onClick={() => { triggerHaptic(); onNavigate('settings') }}
             aria-current={page === 'settings' ? 'page' : undefined}
-            className={page === 'settings' ? 'lens' : undefined}
+            className={page === 'settings' ? 'lens press-soft' : 'press-soft'}
             style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, height: 40, padding: '0 12px', border: 0, borderRadius: 20, background: page === 'settings' ? undefined : 'transparent', cursor: 'pointer', color: page === 'settings' ? 'var(--accentText)' : 'var(--text)', fontSize: 14, fontWeight: page === 'settings' ? 600 : 500 }}
           >
             <Icon name="sliders" size={17} />

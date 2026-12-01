@@ -3,7 +3,7 @@ import { useSchedule } from './hooks/useSchedule.js'
 import { computeDeadline } from '../supabase/functions/_shared/deadlineEngine.js'
 import { compareTaskDates, shortDateLabel } from './lib/taskDates.js'
 import { triggerHaptic } from './lib/haptics.js'
-import { PageHeader, RingCheck, Icon, AppLinkButton } from './ui.jsx'
+import { PageHeader, RingCheck, Icon, AppLinkButton, useCheckOff, Collapse } from './ui.jsx'
 
 export default function ClubsScreen({ columns = false }) {
   const { clubs, loading, toggleClubTask, deleteMeeting } = useClubs()
@@ -71,29 +71,35 @@ export function ClubCard({ club, onToggleTask, onDeleteMeeting, settings }) {
             </button>
           )}
         </div>
-        {openTasks.map((task, i) => {
-          const date = shortDateLabel(task)
-          const toggle = () => { triggerHaptic(); onToggleTask(task.id, task.done) }
-          return (
-            <div
-              key={task.id}
-              onClick={toggle}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 0', borderBottom: i < openTasks.length - 1 ? '.5px solid var(--hair)' : 0, cursor: 'pointer' }}
-            >
-              <RingCheck checked={task.done} onChange={toggle} label={`Complete ${task.task_text}`} size={22} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <span style={{ fontSize: 16, color: 'var(--text)' }}>{task.task_text}</span>
-                {date.hasRealDate && (
-                  <span style={{ fontSize: 13, color: date.isPast ? 'var(--danger)' : 'var(--muted)' }}>{date.isPast ? `Overdue · ${date.short}` : `Due ${date.short}`}</span>
-                )}
-              </div>
-            </div>
-          )
-        })}
+        {openTasks.map((task, i) => (
+          <ClubTaskRow key={task.id} task={task} last={i === openTasks.length - 1} onToggleTask={onToggleTask} />
+        ))}
         {openTasks.length === 0 && (
           <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', fontSize: 15, color: 'var(--muted)' }}>No open tasks</div>
         )}
       </div>
     </section>
+  )
+}
+
+function ClubTaskRow({ task, last, onToggleTask }) {
+  const date = shortDateLabel(task)
+  const [phase, start] = useCheckOff(() => onToggleTask(task.id, task.done))
+  const checked = task.done || phase !== 'idle'
+  return (
+    <Collapse leaving={phase === 'leaving'}>
+      <div
+        onClick={start}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 0', borderBottom: last ? 0 : '.5px solid var(--hair)', cursor: 'pointer' }}
+      >
+        <RingCheck checked={checked} onChange={start} label={`Complete ${task.task_text}`} size={22} danger={!checked && date.isPast} />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span style={{ fontSize: 16, color: checked ? 'var(--faint)' : 'var(--text)', textDecoration: checked ? 'line-through' : 'none', transition: 'color 200ms ease' }}>{task.task_text}</span>
+          {date.hasRealDate && (
+            <span style={{ fontSize: 13, color: date.isPast && !checked ? 'var(--danger)' : 'var(--muted)' }}>{date.isPast ? `Overdue · ${date.short}` : `Due ${date.short}`}</span>
+          )}
+        </div>
+      </div>
+    </Collapse>
   )
 }

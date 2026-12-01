@@ -129,6 +129,7 @@ export default function Sheet({ open, onClose, variant = 'peek', children, ariaL
               web a swipe can get taken by the page instead. */}
           <button
             {...(dragHandleOnly ? dragHandlers : {})}
+            className="press"
             onClick={onClose}
             aria-label="Close"
             style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 28, width: '100%', border: 0, padding: 0, background: 'transparent', cursor: 'pointer', flexShrink: 0, touchAction: 'none' }}

@@ -57,6 +57,7 @@ export function AgendaRow({ item, today, badge = false, onClick }) {
   const sub = badge ? [d.sub, d.when].filter(Boolean).join(' · ') : d.sub
   return (
     <Tag
+      className={onClick ? 'press-soft' : undefined}
       onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: badge ? 62 : 56, padding: badge ? '7px 12px 7px 10px' : '8px 18px', width: '100%', border: 0, background: 'transparent', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', color: 'var(--text)' }}
     >

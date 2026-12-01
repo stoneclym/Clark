@@ -110,6 +110,7 @@ export default function CalendarScreen({ wide = false }) {
               return (
                 <button
                   key={i}
+                  className="press"
                   onClick={() => { triggerHaptic(); setSelectedISO(iso) }}
                   aria-label={new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }) + (dots.length ? ', has items' : '')}
                   aria-pressed={isSel}
@@ -165,6 +166,7 @@ function MonthBoard({ weeks, isoFor, monthData, today, selectedISO, onSelect, la
           return (
             <button
               key={i}
+              className="press-soft"
               onClick={() => onSelect(iso)}
               aria-pressed={isSel}
               aria-label={new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }) + (items.length ? `, ${items.length} item${items.length > 1 ? 's' : ''}` : '')}

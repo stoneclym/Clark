@@ -41,6 +41,7 @@ export function EmailRow({ m, expanded, unread, draft, drafting, copied, onToggl
       <div
         role="button"
         tabIndex={0}
+        className="press-soft"
         aria-expanded={expanded}
         onClick={() => onToggleExpand(m)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleExpand(m) } }}

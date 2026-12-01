@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useTasks } from './hooks/useTasks.js'
 import { useGrades } from './hooks/useGrades.js'
-import { useEmails } from './hooks/useEmails.js'
 import { useSchedule } from './hooks/useSchedule.js'
 import { useBriefing } from './hooks/useBriefing.js'
 import { useClubs } from './hooks/useClubs.js'
@@ -14,8 +13,7 @@ import { openApp, QUICK_LINKS } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
 import { useReducedMotion } from './lib/motionPrefs.js'
 import { useDictation } from './lib/useDictation.js'
-import { Icon, Segmented, RingCheck, AccentButton, IconButton, AppLinkButton, todayLong } from './ui.jsx'
-import { emailTime } from './inboxShared.jsx'
+import { Icon, Segmented, RingCheck, AccentButton, IconButton, AppLinkButton, useCheckOff, Collapse, todayLong } from './ui.jsx'
 import Sheet from './Sheet.jsx'
 
 // ─── Helpers ─────────────────────────────────────────────────────
@@ -78,7 +76,7 @@ function AppsPopover({ onClose, onLock }) {
         }}
       >
         {items.map(({ id, icon, link }) => (
-          <button key={id} role="menuitem" style={row} onClick={() => { triggerHaptic(); onClose(); openApp(link.deepLink, link.webUrl) }}>
+          <button key={id} role="menuitem" className="press-soft" style={row} onClick={() => { triggerHaptic(); onClose(); openApp(link.deepLink, link.webUrl) }}>
             <span className="c" style={{ width: 34, height: 34, borderRadius: 17, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accentText)', flex: 'none' }}>
               <Icon name={icon} size={17} />
             </span>
@@ -99,7 +97,6 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
   const reducedMotion = useReducedMotion()
   const { dayType, currentPeriod } = useSchedule()
   const { briefing, generating, generate } = useBriefing()
-  const { emails } = useEmails()
   const [dragDy, setDragDy] = useState(0)
   const [dragging, setDragging] = useState(false)
   const drag = useRef(null)
@@ -111,11 +108,6 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
     ? new Date(briefing.generated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
     : null
 
-  // Emails worth a look: unread first, then the most recent.
-  const highlight = useMemo(() => {
-    const unread = emails.filter(e => !e.is_read)
-    return (unread.length ? unread : emails).slice(0, 3)
-  }, [emails])
 
   // Swipe down to open, swipe up to close; the drawer follows the finger.
   const onTouchStart = (e) => {
@@ -208,20 +200,6 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
           <>
             <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 12, overscrollBehavior: 'contain' }}>
               <p style={{ margin: 0, padding: '0 2px', fontSize: 17, lineHeight: '24px', color: 'var(--text)', whiteSpace: 'pre-line' }}>{briefingText}</p>
-              {highlight.length > 0 && (
-                <div className="c" style={{ borderRadius: 22, padding: '2px 16px', flexShrink: 0 }}>
-                  {highlight.map((m, i) => (
-                    <button
-                      key={m.id}
-                      onClick={() => { triggerHaptic(); setOpen(false); onOpenInbox(m.id) }}
-                      style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'stretch', width: '100%', minHeight: 60, padding: '8px 0', border: 0, borderBottom: i < highlight.length - 1 ? '.5px solid var(--hair)' : 0, background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}
-                    >
-                      <span style={{ fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.subject || '(no subject)'}</span>
-                      <span style={{ fontSize: 14, color: 'var(--muted)' }}>{m.from_name} · {emailTime(m.received_at)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '4px 2px 8px', flexShrink: 0 }}>
               <AccentButton onClick={() => { triggerHaptic(); generate() }} disabled={generating}>
@@ -234,6 +212,7 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
       </div>
 
       <button
+        className="press"
         onClick={() => { triggerHaptic(); setOpen(!open) }}
         aria-label={open ? 'Collapse summary' : 'Expand summary'}
         aria-expanded={open}
@@ -255,7 +234,7 @@ export function NextUpTile({ tasks, onOpen }) {
   const when = next ? shortDateLabel(next.source).short : null
 
   return (
-    <button className="g press" onClick={() => { triggerHaptic(); onOpen() }} style={tileStyle} aria-label={next ? `Next up: ${next.title}, ${when}` : 'Open calendar'}>
+    <button className="g press-soft" onClick={() => { triggerHaptic(); onOpen() }} style={tileStyle} aria-label={next ? `Next up: ${next.title}, ${when}` : 'Open calendar'}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', width: '100%' }}>
         <span className="c" style={{ width: 40, height: 40, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accentText)' }}>
           <Icon name="calendar" size={19} />
@@ -282,7 +261,7 @@ export function GradesTile({ onOpen }) {
   const pct = avg == null ? 0 : Math.max(0, Math.min(100, avg))
 
   return (
-    <button className="g press" onClick={() => { triggerHaptic(); onOpen() }} style={tileStyle} aria-label={avg != null ? `Grades: ${avg} average` : 'Grades'}>
+    <button className="g press-soft" onClick={() => { triggerHaptic(); onOpen() }} style={tileStyle} aria-label={avg != null ? `Grades: ${avg} average` : 'Grades'}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>Grades</span>
@@ -416,29 +395,37 @@ function TaskRow({ item, toggleTask, divider }) {
   const date = shortDateLabel(item)
   const tagLabel = displayTaskTag(item.tag)
   const title = sentenceCaseTaskTitle(item.title)
-  const overdue = !item.done && date.isPast
+  // Check draws in → row fades/collapses → then it's saved as done.
+  const [phase, start] = useCheckOff(() => toggleTask(item.id))
+  const checked = item.done || phase !== 'idle'
+  const overdue = !checked && date.isPast
   const dueColor = overdue ? 'var(--danger)' : date.dayDiff === 0 ? 'var(--accentText)' : 'var(--muted)'
-  const toggle = () => { triggerHaptic(); toggleTask(item.id) }
+  const toggle = () => {
+    if (item.done) { triggerHaptic(); toggleTask(item.id); return }
+    start()
+  }
   return (
-    <div
-      onClick={toggle}
-      style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 56, padding: '8px 18px', cursor: 'pointer', position: 'relative' }}
-    >
-      <RingCheck checked={item.done} onChange={toggle} label={`Complete ${title}`} danger={overdue} />
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <span style={{ fontSize: 17, color: item.done ? 'var(--faint)' : 'var(--text)', textDecoration: item.done ? 'line-through' : 'none' }}>{title}</span>
-        {(tagLabel || overdue) && (
-          <span style={{ fontSize: 13, color: 'var(--muted)' }}>
-            {overdue && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>Overdue{tagLabel ? ' · ' : ''}</span>}
-            {tagLabel}
-          </span>
+    <Collapse leaving={phase === 'leaving'}>
+      <div
+        onClick={toggle}
+        style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 56, padding: '8px 18px', cursor: 'pointer', position: 'relative' }}
+      >
+        <RingCheck checked={checked} onChange={toggle} label={`Complete ${title}`} danger={overdue} />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span style={{ fontSize: 17, color: checked ? 'var(--faint)' : 'var(--text)', textDecoration: checked ? 'line-through' : 'none', transition: 'color 200ms ease' }}>{title}</span>
+          {(tagLabel || overdue) && (
+            <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+              {overdue && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>Overdue{tagLabel ? ' · ' : ''}</span>}
+              {tagLabel}
+            </span>
+          )}
+        </div>
+        {date.short && (
+          <span style={{ fontSize: 15, fontWeight: overdue || date.dayDiff === 0 ? 600 : 400, color: checked ? 'var(--faint)' : dueColor, whiteSpace: 'nowrap', flexShrink: 0, transition: 'color 200ms ease' }}>{date.short}</span>
         )}
+        {divider && <span style={{ position: 'absolute', left: 56, right: 0, bottom: 0, height: 0.5, background: 'var(--hair)' }} />}
       </div>
-      {date.short && (
-        <span style={{ fontSize: 15, fontWeight: overdue || date.dayDiff === 0 ? 600 : 400, color: dueColor, whiteSpace: 'nowrap', flexShrink: 0 }}>{date.short}</span>
-      )}
-      {divider && <span style={{ position: 'absolute', left: 56, right: 0, bottom: 0, height: 0.5, background: 'var(--hair)' }} />}
-    </div>
+    </Collapse>
   )
 }
 

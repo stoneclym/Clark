@@ -68,7 +68,7 @@ function AppearanceSection() {
                 )
               }
               return (
-                <button key={name} role="radio" aria-checked={on} aria-label={name} style={cellStyle} onClick={() => { triggerHaptic(); setPrefs({ theme: name }) }}>
+                <button key={name} role="radio" aria-checked={on} aria-label={name} className="press" style={cellStyle} onClick={() => { triggerHaptic(); setPrefs({ theme: name }) }}>
                   {swatch}{labelEl}
                 </button>
               )
@@ -113,6 +113,7 @@ function ArchiveSection({ title, items, total, loading, expanded, onToggle, rend
   return (
     <div className="g" style={groupStyle}>
       <button
+        className="press-soft"
         onClick={() => { triggerHaptic(); onToggle() }}
         aria-expanded={expanded}
         style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 56, padding: '0 18px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--text)' }}
