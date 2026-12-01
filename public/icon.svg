@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#2563C9"/>
+  <!-- C: a 270° arc with round caps, same stroke language as Clark's line icons -->
+  <path d="M 692.3 331.7 A 255 255 0 1 0 692.3 692.3" fill="none" stroke="#FFFFFF" stroke-width="118" stroke-linecap="round"/>
+</svg>
