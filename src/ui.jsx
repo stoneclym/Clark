@@ -55,7 +55,7 @@ export function todayLong() {
 export function BrandHeader({ subtitle }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, animation: 'clarkPageIn 360ms cubic-bezier(.2,.8,.3,1)' }}>
-      <img src="/icon.svg?v=3" alt="" width={76} height={76} style={{ width: 76, height: 76, borderRadius: 18, boxShadow: '0 14px 30px -14px rgba(23,71,166,.7)' }} />
+      <img src="/apple-touch-icon.png?v=4" alt="" width={76} height={76} style={{ width: 76, height: 76, borderRadius: 18, boxShadow: '0 14px 30px -14px rgba(23,71,166,.7)' }} />
       <div style={{ fontFamily: 'var(--font-head)', fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text)' }}>Clark</div>
       {subtitle && <div style={{ fontSize: 15, color: 'var(--muted)', marginTop: -8, textAlign: 'center' }}>{subtitle}</div>}
     </div>
