@@ -242,7 +242,7 @@ export default function App() {
             switching tabs only toggles visibility: drafts, scroll position
             and expand/collapse state survive navigating away and back. */}
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', inset: 0, display: screen === 'today' ? 'block' : 'none' }}>
+          <div className="page-in" style={{ position: 'absolute', inset: 0, display: screen === 'today' ? 'block' : 'none' }}>
             <TodayScreen
               scrollRef={todayScrollRef}
               bottomClearance={TAB_BAR_CLEARANCE}
@@ -254,13 +254,13 @@ export default function App() {
               onLock={handleLock}
             />
           </div>
-          <div ref={clubsScrollRef} style={layer('clubs')}>
+          <div ref={clubsScrollRef} className="page-in" style={layer('clubs')}>
             <ClubsScreen />
           </div>
-          <div ref={calendarScrollRef} style={layer('calendar')}>
+          <div ref={calendarScrollRef} className="page-in" style={layer('calendar')}>
             <CalendarScreen />
           </div>
-          <div ref={inboxScrollRef} style={layer('inbox')}>
+          <div ref={inboxScrollRef} className="page-in" style={layer('inbox')}>
             <InboxScreen focusEmail={focusEmail} />
           </div>
           {/* keepMounted so the conversation survives closing the sheet */}

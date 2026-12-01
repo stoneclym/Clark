@@ -25,11 +25,6 @@ const PATHS = {
   sync: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
   pencil: <><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M14 6l4 4" /></>,
   copy: <><rect x="9" y="9" width="12" height="12" rx="3" /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" /></>,
-  sun: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19" /></>,
-  cloud: <path d="M7 16.5a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11.4 2.2A4 4 0 0 1 18 17H7z" />,
-  rain: <><path d="M7 16.5a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11.4 2.2A4 4 0 0 1 18 17" /><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2" /></>,
-  snow: <><path d="M7 15.5a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11.4 2.2A4 4 0 0 1 18 16" /><path d="M12 17v5M9.5 18.5l5 3M14.5 18.5l-5 3" /></>,
-  fog: <path d="M4 10h16M3 14h18M5 18h14" />,
   faceId: <><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" /><path d="M9 10v1.5M15 10v1.5M12 9.5v3.5l-1.2.8" /><path d="M9 15.3c.9.9 2 1.3 3 1.3s2.1-.4 3-1.3" /></>,
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" /><circle cx="7.5" cy="11.5" r="1.2" /><circle cx="10.5" cy="7.5" r="1.2" /><circle cx="15.5" cy="8" r="1.2" /></>,
   check: <path d="M5 12.5l4.2 4.2L19 7" />,
@@ -41,14 +36,6 @@ export function Icon({ name, size = 18, stroke = 1.8, style, ...rest }) {
       {PATHS[name]}
     </svg>
   )
-}
-
-export function weatherIconName(icon) {
-  if (icon === 'sun') return 'sun'
-  if (icon === 'rain' || icon === 'storm') return 'rain'
-  if (icon === 'snow') return 'snow'
-  if (icon === 'fog') return 'fog'
-  return 'cloud'
 }
 
 export function todayLong() {

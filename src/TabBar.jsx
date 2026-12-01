@@ -14,6 +14,7 @@ const TABS = [
 export default function TabBar({ screen, onNavigate }) {
   // Fade out while a sheet is open, rather than stacking two glass layers.
   const [dimmed, setDimmed] = useState(false)
+  const index = TABS.findIndex(t => t.id === screen)
   useEffect(() => subscribeSheetOpen(setDimmed), [])
 
   return (
@@ -27,29 +28,47 @@ export default function TabBar({ screen, onNavigate }) {
         transition: 'opacity var(--spring)',
       }}
     >
-      <div className="g" style={{ flex: 1, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', padding: '0 6px', background: 'var(--barBg)' }}>
-        {TABS.map(tab => {
-          const on = screen === tab.id
-          return (
-            <button
-              key={tab.id}
-              className={on ? 'lens' : undefined}
-              aria-current={on ? 'page' : undefined}
-              onClick={() => { triggerHaptic(); onNavigate(tab.id) }}
+      <div className="g" style={{ flex: 1, height: 64, borderRadius: 32, padding: '0 6px', background: 'var(--barBg)' }}>
+        <div style={{ position: 'relative', height: '100%', display: 'flex', alignItems: 'center' }}>
+          {/* The selected-tab lens slides between tabs on a springy curve and
+              squishes briefly as it lands (keyed so the stretch replays). */}
+          {index >= 0 && (
+            <span
+              aria-hidden="true"
               style={{
-                flex: 1, height: 52, borderRadius: 26, border: 0, padding: 0,
-                background: on ? undefined : 'transparent',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
-                color: on ? 'var(--accentText)' : 'var(--muted)',
-                fontSize: 11, fontWeight: on ? 600 : 500, cursor: 'pointer',
-                transition: 'color 160ms ease',
+                position: 'absolute', left: 0, top: 6, height: 52, width: `${100 / TABS.length}%`,
+                transform: `translateX(${index * 100}%)`,
+                transition: 'transform 460ms cubic-bezier(.3, 1.35, .5, 1)',
+                pointerEvents: 'none',
               }}
             >
-              <Icon name={tab.icon} size={22} />
-              {tab.label}
-            </button>
-          )
-        })}
+              <span key={index} className="lens" style={{ display: 'block', height: '100%', borderRadius: 26, animation: 'clarkLensStretch 460ms ease-out' }} />
+            </span>
+          )}
+          {TABS.map(tab => {
+            const on = screen === tab.id
+            return (
+              <button
+                key={tab.id}
+                aria-current={on ? 'page' : undefined}
+                onClick={() => { triggerHaptic(); onNavigate(tab.id) }}
+                style={{
+                  position: 'relative', flex: 1, height: 52, borderRadius: 26, border: 0, padding: 0,
+                  background: 'transparent',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+                  color: on ? 'var(--accentText)' : 'var(--muted)',
+                  fontSize: 11, fontWeight: on ? 600 : 500, cursor: 'pointer',
+                  transition: 'color 240ms ease',
+                }}
+              >
+                <span key={on ? 'on' : 'off'} style={{ display: 'flex', animation: on ? 'clarkTabPop 420ms cubic-bezier(.3, 1.5, .5, 1)' : 'none' }}>
+                  <Icon name={tab.icon} size={22} />
+                </span>
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
       <button
         className="press"

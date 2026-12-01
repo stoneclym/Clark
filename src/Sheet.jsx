@@ -125,9 +125,16 @@ export default function Sheet({ open, onClose, variant = 'peek', children, ariaL
             element's backdrop-filter to its own border-radius. */}
         <div className="glass" style={{ position: 'absolute', inset: 0 }} />
         <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <div {...(dragHandleOnly ? dragHandlers : {})} style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 4px', flexShrink: 0 }}>
+          {/* The grabber also works as a plain tap-to-close button — on the
+              web a swipe can get taken by the page instead. */}
+          <button
+            {...(dragHandleOnly ? dragHandlers : {})}
+            onClick={onClose}
+            aria-label="Close"
+            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 28, width: '100%', border: 0, padding: 0, background: 'transparent', cursor: 'pointer', flexShrink: 0, touchAction: 'none' }}
+          >
             <span style={{ width: 36, height: 5, borderRadius: 3, background: 'var(--ring)' }} />
-          </div>
+          </button>
           {flush ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               {children}

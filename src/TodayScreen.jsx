@@ -10,12 +10,11 @@ import { sentenceCaseTaskTitle } from './lib/taskTitles.js'
 import { shortDateLabel } from './lib/taskDates.js'
 import { normalizeClassLabel, CLASS_TAG_ORDER } from './lib/classNames.js'
 import { nextUpItem } from './lib/calendar.js'
-import { fetchWeather, SCHOOL_LOCATION_LABEL } from './lib/weather.js'
 import { openApp, QUICK_LINKS } from './lib/quickLinks.js'
 import { triggerHaptic } from './lib/haptics.js'
 import { useReducedMotion } from './lib/motionPrefs.js'
 import { useDictation } from './lib/useDictation.js'
-import { Icon, Segmented, RingCheck, AccentButton, IconButton, weatherIconName, todayLong } from './ui.jsx'
+import { Icon, Segmented, RingCheck, AccentButton, IconButton, todayLong } from './ui.jsx'
 import { emailTime } from './inboxShared.jsx'
 import Sheet from './Sheet.jsx'
 
@@ -39,11 +38,14 @@ function isClubTask(task) {
   )
 }
 
-// Drawer geometry. The design's 300/600px include the ~54px iPhone status
-// bar; Clark's content starts below the status bar, so the safe-area inset
-// (0 in a normal standalone PWA) is added back on top.
-const DRAWER_CLOSED = 'calc(env(safe-area-inset-top, 0px) + 246px)'
-const DRAWER_OPEN = 'min(calc(env(safe-area-inset-top, 0px) + 546px), calc(100% - 112px))'
+// Drawer geometry. The drawer floats a little below the status bar (iOS
+// fades whatever sits right under it) and 8px in from the sides, so it
+// reads as its own card. The design's 300/600px included the ~54px status
+// bar, which Clark's content already sits below.
+const DRAWER_TOP = 'calc(env(safe-area-inset-top, 0px) + 12px)'
+const DRAWER_CLOSED = '226px'
+const DRAWER_OPEN = 'min(526px, calc(100% - 124px))'
+const CONTENT_TOP = `calc(${DRAWER_TOP} + ${DRAWER_CLOSED} + 16px)`
 const DRAG_RANGE = 300
 const DRAG_TRIGGER = 44
 
@@ -57,16 +59,6 @@ function periodSummary(dayType, currentPeriod) {
   }
   if (!dayType) return { title: 'No school today', detail: null }
   return { title: 'Free period', detail: null }
-}
-
-function useWeather() {
-  const [weather, setWeather] = useState(null)
-  useEffect(() => {
-    let cancelled = false
-    fetchWeather().then(w => { if (!cancelled) setWeather(w) })
-    return () => { cancelled = true }
-  }, [])
-  return weather
 }
 
 function AppsPopover({ onClose, onLock }) {
@@ -84,7 +76,7 @@ function AppsPopover({ onClose, onLock }) {
         className="g"
         role="menu"
         style={{
-          position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 82px)', right: 16, zIndex: 10,
+          position: 'absolute', top: `calc(${DRAWER_TOP} + 74px)`, right: 16, zIndex: 10,
           width: 236, borderRadius: 28, padding: 6, display: 'flex', flexDirection: 'column',
           background: 'var(--popBg)', animation: 'clarkFadeIn 180ms ease-out', transformOrigin: 'top right',
         }}
@@ -112,7 +104,6 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
   const { dayType, currentPeriod } = useSchedule()
   const { briefing, generating, generate } = useBriefing()
   const { emails } = useEmails()
-  const weather = useWeather()
   const [dragDy, setDragDy] = useState(0)
   const [dragging, setDragging] = useState(false)
   const drag = useRef(null)
@@ -167,9 +158,10 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchEnd}
       style={{
-        position: 'absolute', left: 0, right: 0, top: 0, zIndex: 8,
+        position: 'absolute', left: 8, right: 8, top: DRAWER_TOP, zIndex: 8,
         height,
-        borderRadius: '0 0 56px 56px',
+        borderRadius: '40px 40px 48px 48px',
+        touchAction: 'none',
         background: 'var(--drawerBg)',
         WebkitBackdropFilter: 'blur(30px) saturate(170%)',
         backdropFilter: 'blur(30px) saturate(170%)',
@@ -179,7 +171,7 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
         display: 'flex', flexDirection: 'column',
       }}
     >
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: 'calc(env(safe-area-inset-top, 0px) + 16px) 18px 0' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '16px 18px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, padding: '0 2px', flexShrink: 0 }}>
           <div
             role="button"
@@ -218,7 +210,7 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
           </p>
         ) : (
           <>
-            <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 12, overscrollBehavior: 'contain' }}>
+            <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 12, overscrollBehavior: 'contain' }}>
               <p style={{ margin: 0, padding: '0 2px', fontSize: 17, lineHeight: '24px', color: 'var(--text)', whiteSpace: 'pre-line' }}>{briefingText}</p>
               {highlight.length > 0 && (
                 <div className="c" style={{ borderRadius: 22, padding: '2px 16px', flexShrink: 0 }}>
@@ -235,16 +227,7 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
                 </div>
               )}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '4px 2px 8px', flexShrink: 0 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14, color: 'var(--muted)', minWidth: 0 }}>
-                {weather && (
-                  <>
-                    <Icon name={weatherIconName(weather.icon)} size={20} style={{ color: 'var(--accentText)', flexShrink: 0 }} />
-                    <span style={{ fontWeight: 600, color: 'var(--text)' }}>{weather.tempF}°</span>
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{SCHOOL_LOCATION_LABEL}</span>
-                  </>
-                )}
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '4px 2px 8px', flexShrink: 0 }}>
               <AccentButton onClick={() => { triggerHaptic(); generate() }} disabled={generating}>
                 <Icon name="refresh" size={15} stroke={2.2} style={{ animation: generating ? 'spin 1s linear infinite' : 'none' }} />
                 {generating ? 'Refreshing…' : 'Refresh'}
@@ -258,7 +241,7 @@ function TodayDrawer({ open, setOpen, onOpenSettings, onToggleApps, appsOpen, on
         onClick={() => { triggerHaptic(); setOpen(!open) }}
         aria-label={open ? 'Collapse summary' : 'Expand summary'}
         aria-expanded={open}
-        style={{ height: 26, flexShrink: 0, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}
+        style={{ height: 32, flexShrink: 0, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, touchAction: 'none' }}
       >
         <span style={{ width: 36, height: 5, borderRadius: 3, background: 'var(--grab)' }} />
       </button>
@@ -677,7 +660,7 @@ export default function TodayScreen({ filter, onFilter, onOpenCalendar, onOpenIn
     <div style={{ position: 'absolute', inset: 0 }}>
       <div
         ref={scrollRef}
-        style={{ position: 'absolute', inset: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', paddingTop: `calc(${DRAWER_CLOSED} + 16px)`, paddingBottom: bottomClearance }}
+        style={{ position: 'absolute', inset: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', paddingTop: CONTENT_TOP, paddingBottom: bottomClearance }}
       >
         <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>

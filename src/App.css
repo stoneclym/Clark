@@ -34,6 +34,24 @@ a { color: inherit; }
   100% { opacity: 0; }
 }
 
+@keyframes clarkLensStretch {
+  0%   { transform: scaleX(1); }
+  35%  { transform: scaleX(1.18) scaleY(.94); }
+  100% { transform: scaleX(1) scaleY(1); }
+}
+
+@keyframes clarkTabPop {
+  0%   { transform: scale(.82); }
+  60%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* Plays each time a tab's page becomes visible (display:none → block) */
+@keyframes clarkPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
 @keyframes clarkFadeIn {
   from { opacity: 0; transform: translateY(-4px) scale(.98); }
   to   { opacity: 1; transform: none; }
@@ -98,6 +116,21 @@ a { color: inherit; }
   :root {
     --spring: 120ms linear;
     --drawer-spring: 120ms linear;
+  }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+  }
+}
+
+.page-in { animation: clarkPageIn 280ms cubic-bezier(.2, .8, .3, 1); }
+
+/* Phones: the app is a fixed-height shell, so stop iOS from rubber-banding
+   the whole page when a swipe on a drawer/grabber isn't caught. */
+@media (max-width: 1023px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 }
 

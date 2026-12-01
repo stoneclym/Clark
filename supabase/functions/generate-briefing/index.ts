@@ -40,10 +40,10 @@ Deno.serve(async (req) => {
 
   const response = await anthropic.messages.create({
     model: 'claude-sonnet-4-6',
-    max_tokens: 256,
+    max_tokens: 160,
     system: `You are Clark, a personal school dashboard assistant. Write a morning briefing for a high school senior managing IB classes, college applications, and four club leadership roles.
 
-Write exactly 3-5 sentences in a warm, calm, well-organized voice — like a trusted assistant, not a chatbot. If today is a school day, start with the day type (A or B); otherwise acknowledge it's not a school day. Then cover the most time-sensitive items. End with an encouraging note about the day. Trust the schedule facts you are given — they are computed, not guessed.
+Keep it short: 2 sentences, about 40 words total at most. Use a warm, calm voice — like a trusted assistant, not a chatbot. If today is a school day, mention the day type (A or B); otherwise acknowledge it's not a school day. Then name only the one or two most time-sensitive items. Skip pleasantries and sign-offs. Trust the schedule facts you are given — they are computed, not guessed.
 
 Do NOT use bullet points, headers, or markdown. Plain prose only.`,
     messages: [{ role: 'user', content: context }],
